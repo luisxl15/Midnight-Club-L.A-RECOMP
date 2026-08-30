@@ -180,12 +180,14 @@ set FIDELITYFX_DIR=C:\caminho\para\FidelityFX-SDK
 
 ## Fazer o pacote distribuível
 
-Monta em `dist\` a pasta que se dá a outra pessoa — launcher, jogo e DLLs:
+O launcher **não está neste repositório** — vai pronto nos
+[Releases](../../releases). Para jogar depois de compilar não precisa de pacote
+nenhum: basta o `3-JOGAR.bat`.
+
+O `empacotar.py` monta a pasta que se dá a outra pessoa, mas precisa do código
+do launcher em `launcher-electron/`. Se o tiver à parte:
 
 ```bat
 cd launcher-electron && npm install && cd ..
 python mclarecomp\tools\empacotar.py
 ```
-
-O launcher não está neste repositório: é distribuído pronto nos
-[Releases](../../releases).

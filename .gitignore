@@ -12,6 +12,12 @@ extracted/
 mclarecomp/generated/
 mclarecomp/out/
 
+# --- pacotes para os Releases -----------------------------------------------
+# O ZIP distribuivel passa dos 100 MB que o GitHub aceita por ficheiro, e o
+# sitio dele e a pagina de Releases, nao o repositorio.
+*.zip
+*.7z
+
 # --- resultados de compilacao -----------------------------------------------
 out/
 build/

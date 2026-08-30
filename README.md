@@ -54,10 +54,13 @@ mclarecomp/
   tools/        codegen, benchmark, empacotamento, gerador do ícone
   recursos/     ícone e informação de versão do executável
 patches/        patches do xex
-launcher/       launcher antigo, em PowerShell
-launcher-electron/  launcher atual, em Electron
+rexglue-sdk/    o SDK, com as alterações deste porte já aplicadas
 game/           dados do jogo + as definições .toml  (não versionado)
 ```
+
+O `rexglue-sdk/` é o [rexglue](https://github.com/rexglue/rexglue-sdk) do Tom
+Clay, sob licença BSD de 3 cláusulas e derivado do [Xenia](https://xenia.jp).
+As bibliotecas de terceiros dele são submódulos — daí o `--recursive` ao clonar.
 
 O `game/` fica com os dados extraídos do ISO **e** com o ficheiro de definições
 `Midnight Club L.A RECOMP.toml`. A ideia é que essa pasta se baste a si mesma:
@@ -65,13 +68,10 @@ leva consigo o jogo e a configuração, e o executável fica sem estado.
 
 ## Launcher
 
-`launcher-electron/RODAR.bat` abre uma aplicação que aceita o ISO arrastado,
+O launcher **não está neste repositório** — vai pronto nos
+[Releases](../../releases). É uma aplicação que aceita o ISO arrastado,
 valida-o, extrai-o para `game/` com progresso e lança o jogo. Quem só quer
 jogar não precisa de compilar nada.
-
-`python mclarecomp/tools/empacotar.py` monta em `dist/` um pacote autocontido
-(~331 MB) com o launcher, o jogo compilado e as DLLs do Visual C++. Quem baixa
-descompacta, abre e põe o seu ISO.
 
 ### O disco é verificado, não apenas pedido
 
