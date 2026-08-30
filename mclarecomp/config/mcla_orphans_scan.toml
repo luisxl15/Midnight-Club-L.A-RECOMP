@@ -1,0 +1,56 @@
+# Orfas encontradas por varrimento -- GERADO, nao editar a mao.
+#
+# Regenerar com:
+#   python tools\find_orphans.py ..\extracted\default.xex ^
+#       --init generated/default/mcla_init.cpp ^
+#       --hints config/mcla_functions.toml ^
+#       --deny config/mcla_orphans_denied.txt ^
+#       --code-base 0x82130000 --code-size 0x69D054
+# (a regiao de codigo vem do log do jogo: "code=82130000-827CD054")
+#
+# Sao ponteiros para a regiao de codigo encontrados nas regioes de DADOS que
+# nao constam das 30.009 funcoes ja emitidas, filtrados por terem um terminador
+# (blr/b/bctr) ou padding imediatamente antes.
+#
+# Validacao do metodo: a 0x827A7FD0 aqui em baixo e exatamente a que matou o
+# primeiro arranque ([FATAL] Call to invalid or unregistered function), e o
+# varrimento apanhou-a sozinho. As restantes 31 sao preventivas -- ao contrario
+# do Guitar Hero III, ficam TODAS (ate as de 1 referencia): sao poucas e
+# quase todas thunks de 2-8 instrucoes.
+#
+# 1 candidato foi truncado para nao se sobrepor a funcao seguinte (o rexglue
+# recusa o manifest inteiro com 'Overlapping boundaries').
+
+[functions]
+"0x82134350" = { end = 0x8213484C }  # 319 instr, b       0x823D922C, 1 ref(s)
+"0x82135AF4" = { end = 0x82135C6C }  # 94 instr, b       0x823D9224, 1 ref(s)
+"0x82135C6C" = { end = 0x82135C90 }  # 9 instr, b       0x823D9224, 1 ref(s)
+"0x823DEF0C" = { end = 0x823DEF40 }  # 13 instr, b       0x823D924C, 1 ref(s)
+"0x823E2B88" = { end = 0x823E2BBC }  # 13 instr, blr, 1 ref(s)
+"0x823E6130" = { end = 0x823E6148 }  # 6 instr, b       0x823D9240, 1 ref(s)
+"0x823E6384" = { end = 0x823E63AC }  # 10 instr, b       0x823D9244, 1 ref(s)
+"0x823F3C68" = { end = 0x823F3C80 }  # 6 instr, blr, 1 ref(s)
+"0x823F6EF8" = { end = 0x823F6F40 }  # 18 instr, bctr, 5 ref(s)
+"0x823F6F40" = { end = 0x823F6F78 }  # 14 instr, blr, 5 ref(s)
+"0x823FB800" = { end = 0x823FB808 }  # 2 instr, b       0x823FAEF8, 1 ref(s)
+"0x823FB818" = { end = 0x823FB820 }  # 2 instr, b       0x823FAF40, 1 ref(s)
+"0x823FC880" = { end = 0x823FC888 }  # 2 instr, b       0x823FB848, 2 ref(s)
+"0x823FDAD0" = { end = 0x823FDAD8 }  # 2 instr, b       0x823FD710, 2 ref(s)
+"0x823FDAD8" = { end = 0x823FDAE0 }  # 2 instr, b       0x823FD588, 1 ref(s)
+"0x823FDAE0" = { end = 0x823FDAE8 }  # 2 instr, b       0x823FD9B8, 1 ref(s)
+"0x823FDAF8" = { end = 0x823FDB00 }  # 2 instr, b       0x823FD778, 1 ref(s)
+"0x823FDB08" = { end = 0x823FDB10 }  # 2 instr, b       0x823FD580, 1 ref(s)
+"0x823FDB10" = { end = 0x823FDB18 }  # 2 instr, b       0x823FADC8, 2 ref(s)
+"0x823FDB18" = { end = 0x823FDB20 }  # 2 instr, b       0x823FD7D8, 1 ref(s)
+"0x827A7FD0" = { end = 0x827A7FEC }  # 7 instr, b       0x821C06C8, 1 ref(s)
+"0x827A8220" = { end = 0x827A823C }  # 7 instr, b       0x821C06C8, 1 ref(s)
+"0x827AD168" = { end = 0x827AD174 }  # 3 instr, b       0x823D9A98, 1 ref(s)
+"0x827AFC78" = { end = 0x827AFC84 }  # 3 instr, b       0x823D9A98, 1 ref(s)
+"0x827B0538" = { end = 0x827B0558 }  # 8 instr, b       0x821D22E8, 1 ref(s)
+"0x827B0558" = { end = 0x827B0578 }  # 8 instr, b       0x821D22E8, 1 ref(s)
+"0x827B0578" = { end = 0x827B0598 }  # 8 instr, b       0x821D22E8, 1 ref(s)
+"0x827B0598" = { end = 0x827B05B4 }  # 7 instr, b       0x821C06C8, 1 ref(s)
+"0x827B1048" = { end = 0x827B1068 }  # 8 instr, b       0x821D22E8, 1 ref(s)
+"0x827B1068" = { end = 0x827B1088 }  # 8 instr, blr, 1 ref(s)
+"0x827B4B58" = { end = 0x827B4B78 }  # 8 instr, b       0x821D22E8, 1 ref(s)
+"0x827B4B78" = { end = 0x827B4B98 }  # 8 instr, b       0x821D22E8, 1 ref(s)

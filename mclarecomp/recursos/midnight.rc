@@ -1,0 +1,37 @@
+// Recursos do Windows: icone e informacao de versao.
+//
+// Sem isto o executavel fica com o icone generico e, nas propriedades do
+// ficheiro, sem nome nenhum. E tambem e aqui que se garante que nao aparece
+// "rexglue" a quem carregar com o botao direito -> Propriedades.
+
+#include <winver.h>
+
+// O primeiro icone por ordem numerica e o que o Explorer usa para o ficheiro.
+1 ICON "midnight.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"  // ingles (EUA), Unicode
+        BEGIN
+            VALUE "FileDescription", "Midnight Club L.A RECOMP"
+            VALUE "FileVersion",     "1.0.0.0"
+            VALUE "InternalName",    "Midnight Club L.A RECOMP"
+            VALUE "OriginalFilename","Midnight Club L.A RECOMP.exe"
+            VALUE "ProductName",     "Midnight Club L.A RECOMP"
+            VALUE "ProductVersion",  "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

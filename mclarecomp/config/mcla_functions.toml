@@ -1,0 +1,29 @@
+# Fronteiras de funcao para o codegen do Midnight Club: Los Angeles.
+#
+# Sao os 7 erros UnresolvedCall da ronda 1. Todos sao alvos de TAIL CALL
+# ('b' incondicional) que nao constam do PDATA, por isso o rexglue nao lhes
+# descobre o inicio sozinho. Nao e sinal de dump corrompido: e como o jogo
+# foi compilado.
+#
+# 'end' e EXCLUSIVO (end = address + size) e nao pode coexistir com 'size'.
+#
+# Cada fronteira saiu de:
+#     python tools/xex_image.py ../extracted/default.xex --sweep <addr>
+
+[functions]
+
+# --- despachos que terminam em bctr (vtable / tabela de saltos) -------------
+"0x8220BF08" = { end = 0x8220C018 }  # 68 instrucoes, termina em bctr
+"0x8220C018" = { end = 0x8220C0D0 }  # 46 instrucoes, termina em bctr  (contiguo ao anterior)
+"0x822C98B8" = { end = 0x822C9948 }  # 36 instrucoes, termina em bctr
+
+# --- wrappers curtos com tail call ------------------------------------------
+"0x822B88C8" = { end = 0x822B88DC }  # 5 instrucoes, tail call -> 0x822B7DC8
+"0x824B0DE8" = { end = 0x824B0DF4 }  # 3 instrucoes, tail call -> 0x824B06A8
+"0x823FD718" = { end = 0x823FD720 }  # 2 instrucoes, tail call -> 0x823F4B38
+
+# --- rotina curta -----------------------------------------------------------
+"0x823F32E8" = { end = 0x823F3300 }  # 6 instrucoes, termina em blr
+
+# --- ronda 2: vizinho que so aparece depois de o anterior ficar definido ----
+"0x822C9948" = { end = 0x822C9A2C }  # 57 instrucoes, termina em bctr

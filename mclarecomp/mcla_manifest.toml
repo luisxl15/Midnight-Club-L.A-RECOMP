@@ -1,0 +1,34 @@
+# Midnight Club: Los Angeles (Xbox 360) - imagem XGD1-base
+#
+# XEX validado a partir de extracted/default.xex:
+#   base de imagem  0x82000000     image size   0x009E0000
+#   entry point     0x821322B8     title id     0x545407F8
+#   encriptacao     1 (chave retail)
+#   compressao      1 (NENHUMA) -> sem LZX, o codegen le a imagem direta
+#
+# Sem title update: o disco nao traz default.xexp, por isso nao ha
+# patched_file_path nem par de ficheiros de hints.
+#
+# Sem game_root: so serve para derivar caminhos guest de modulos DLL, que
+# aqui nao existem, e faz o rexglue recusar caminhos que resolvam fora dele.
+
+[project]
+name = "mcla"
+sdk_version = "0.9.0"
+
+[entrypoint]
+# XEX com os patches do Xenia Canary ja aplicados -- gerado pelo 0-PATCH.bat.
+# Tem de ser este e nao o ../extracted/default.xex original: os patches sao a
+# CODIGO, e num recomp estatico so tem efeito o que o tradutor ve. Ver
+# config/mcla_patches_enabled.txt para a lista do que esta ligado.
+file_path = "../extracted/default.patched.xex"
+out_directory_path = "generated/default"
+
+# Ronda 1: sem hints de fronteiras de funcao. Eles saem dos UnresolvedCall
+# que a fase Validate listar.
+includes = [
+  "config/mcla_functions.toml",       # curado a mao (UnresolvedCall do codegen)
+  "config/mcla_orphans_scan.toml",    # gerado por tools/find_orphans.py
+  "config/mcla_gaps_scan.toml",       # gerado por tools/find_gaps.py
+  "config/mcla_hooks.toml",           # hooks midasm (correcao do delta time)
+]

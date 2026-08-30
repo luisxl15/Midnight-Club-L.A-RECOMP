@@ -1,0 +1,28 @@
+# Patches proprios deste projeto, no mesmo formato do Xenia Canary.
+#
+# Existe para nao ter de mexer no ficheiro descarregado (mcla_ce_xenia.patch.toml),
+# que se quer igual ao upstream.
+#
+# O patch "60 FPS - Game Speed Fix" do Xenia faz DUAS escritas: um salto cego em
+# 0x821BDB08 e este byte. O salto cego esta ERRADO num recomp (e no emulador
+# tambem, segundo a analise do LARecomp): saltar dali por cima passa ao lado dos
+# DOIS caminhos de timestep fixo, do bloco que avanca os acumuladores de tempo
+# ([r3+0x14]/[r3+0x18], que ficam congelados em 0.0333) e da guarda de reset
+# [r3+0x38] -- e sem essa guarda, num frame de reset o delta medido e lixo, o
+# que da rebentacao de audio.
+#
+# Aqui fica so a metade que e boa: o intervalo de presentacao.
+# A parte do delta time e feita com hooks, em config/mcla_hooks.toml.
+
+title_name = "Midnight Club: Los Angeles Complete Edition"
+title_id = "545407F8"
+
+[[patch]]
+    name = "Present Interval 60Hz"
+    desc = "sub_824199B0 monta pacotes PM4; r11 vai para o campo de intervalo de presentacao em 0x82419AB4, ou seja quantos vblanks esperar entre apresentacoes. 2 = 30 Hz, 1 = 60 Hz."
+    author = "illusion, boma (metade do patch do Xenia)"
+    is_enabled = false
+
+    [[patch.be8]]
+        address = 0x82419AA3
+        value = 0x01   # li r11,2 -> li r11,1

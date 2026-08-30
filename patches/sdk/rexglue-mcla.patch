@@ -1,0 +1,250 @@
+diff --git a/include/rex/graphics/flags.h b/include/rex/graphics/flags.h
+index c72380a..547e9f5 100644
+--- a/include/rex/graphics/flags.h
++++ b/include/rex/graphics/flags.h
+@@ -40,6 +40,7 @@ REXCVAR_DECLARE(bool, native_stencil_value_output);
+ REXCVAR_DECLARE(bool, native_stencil_value_output_d3d12_intel);
+ REXCVAR_DECLARE(bool, gamma_render_target_as_unorm16);
+ REXCVAR_DECLARE(bool, native_2x_msaa);
++REXCVAR_DECLARE(bool, alpha_to_mask);
+ REXCVAR_DECLARE(bool, snorm16_render_target_full_range);
+ REXCVAR_DECLARE(bool, mrt_edram_used_range_clamp_to_min);
+ REXCVAR_DECLARE(bool, direct_host_resolve);
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index 3b0fd61..e0cf551 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -111,7 +111,7 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     // If anything in this is structure is changed in a way not compatible with
+     // the previous layout, invalidate the pipeline storages by increasing this
+     // version number (0xYYYYMMDD)!
+-    static constexpr uint32_t kVersion = 0x20260226;
++    static constexpr uint32_t kVersion = 0x20260823;
+ 
+     enum class DepthStencilMode : uint32_t {
+       kNoModifiers,
+@@ -176,6 +176,15 @@ class DxbcShaderTranslator : public ShaderTranslator {
+       uint32_t dynamic_addressable_register_count : 8;
+       // Non-ROV - depth / stencil output mode.
+       DepthStencilMode depth_stencil_mode : 2;
++      // Non-ROV - source blend factor to pre-multiply the shader output by when
++      // the blend op is MIN or MAX. D3D12 fixed-function blending IGNORES the
++      // factors for MIN/MAX; the Xbox 360 applies them before the operation, so
++      // without this a `MAX(src * srcAlpha, dst)` becomes `MAX(src, dst)` and
++      // every faint highlight comes out at full intensity. kOne means "nothing
++      // to do". Only RT0, and only the kSrcAlpha factor, are handled.
++      // Ported from xenia-edge 78f53264 + 3cf3a852.
++      xenos::BlendFactor rt0_blend_rgb_factor_for_premult : 5;
++      xenos::BlendFactor rt0_blend_a_factor_for_premult : 5;
+     } pixel;
+ 
+     explicit Modification(uint64_t modification_value = 0) : value(modification_value) {
+diff --git a/src/core/cvar.cpp b/src/core/cvar.cpp
+index a9e42f0..636a92c 100644
+--- a/src/core/cvar.cpp
++++ b/src/core/cvar.cpp
+@@ -486,13 +486,49 @@ std::vector<std::string> ListModifiedFlags() {
+   return result;
+ }
+ 
++namespace {
++
++// TOML basic strings take C-style escapes, so a Windows path written raw
++// ("C:\Users\...") produces \U and \D -- invalid escapes. The parser stops at
++// that line and EVERY key after it is silently dropped, which is how a saved
++// config can lose gpu_plugin and boot the game to a black screen.
++std::string EscapeTomlBasicString(const std::string& value) {
++  std::string out;
++  out.reserve(value.size() + 8);
++  for (char c : value) {
++    switch (c) {
++      case '\\':
++        out += "\\\\";
++        break;
++      case '"':
++        out += "\\\"";
++        break;
++      case '\n':
++        out += "\\n";
++        break;
++      case '\r':
++        out += "\\r";
++        break;
++      case '\t':
++        out += "\\t";
++        break;
++      default:
++        out += c;
++        break;
++    }
++  }
++  return out;
++}
++
++}  // namespace
++
+ std::string SerializeToTOML() {
+   std::lock_guard lock(GetRegistryMutex());
+   std::string result;
+   for (const auto& entry : GetRegistryStorage()) {
+     if (entry.getter() != entry.default_value) {
+       if (entry.type == FlagType::String) {
+-        result += entry.name + " = \"" + entry.getter() + "\"\n";
++        result += entry.name + " = \"" + EscapeTomlBasicString(entry.getter()) + "\"\n";
+       } else {
+         result += entry.name + " = " + entry.getter() + "\n";
+       }
+@@ -507,7 +543,7 @@ std::string SerializeToTOML(std::string_view category) {
+   for (const auto& entry : GetRegistryStorage()) {
+     if (entry.category == category && entry.getter() != entry.default_value) {
+       if (entry.type == FlagType::String) {
+-        result += entry.name + " = \"" + entry.getter() + "\"\n";
++        result += entry.name + " = \"" + EscapeTomlBasicString(entry.getter()) + "\"\n";
+       } else {
+         result += entry.name + " = " + entry.getter() + "\n";
+       }
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index efed1b7..b06953d 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -3910,6 +3910,15 @@ void D3D12CommandProcessor::UpdateSystemConstantValues(
+   system_constants_.alpha_test_reference = rb_alpha_ref;
+   uint32_t alpha_to_mask =
+       rb_colorcontrol.alpha_to_mask_enable ? (rb_colorcontrol.value >> 24) | (1 << 8) : 0;
++  // O alpha-to-mask do Xenos converte o alfa numa mascara de cobertura com um
++  // padrao dither de 2x2. Com MSAA de 2 amostras isso da tres niveis por
++  // pixel, e no ecra de uma consola ligada a uma TV o padrao desaparece. Aqui,
++  // pixel a pixel e sem filtro nenhum, ve-se: a folhagem e as sombras ficam
++  // com um retículo de furos. Desligar isto torna esses pixeis opacos --
++  // deixa de haver dither, ao custo de arestas mais duras nas folhas.
++  if (!REXCVAR_GET(alpha_to_mask)) {
++    alpha_to_mask = 0;
++  }
+   dirty |= system_constants_.alpha_to_mask != alpha_to_mask;
+   system_constants_.alpha_to_mask = alpha_to_mask;
+ 
+diff --git a/src/graphics/d3d12/pipeline_cache.cpp b/src/graphics/d3d12/pipeline_cache.cpp
+index 8e6b854..da209fd 100644
+--- a/src/graphics/d3d12/pipeline_cache.cpp
++++ b/src/graphics/d3d12/pipeline_cache.cpp
+@@ -890,6 +890,31 @@ DxbcShaderTranslator::Modification PipelineCache::GetCurrentPixelShaderModificat
+         modification.pixel.depth_stencil_mode = DepthStencilMode::kNoModifiers;
+       }
+     }
++
++    // MIN/MAX blending with a source factor: D3D12 ignores blend factors for
++    // MIN and MAX, the Xbox 360 applies them first. Where the destination
++    // factor is ONE we can emulate it by pre-multiplying the shader's own
++    // output, which is what the shader modification below asks for.
++    // Narrowed to kSrcAlpha on purpose: a wider rule regressed other titles
++    // upstream (xenia-edge 3cf3a852).
++    modification.pixel.rt0_blend_rgb_factor_for_premult = xenos::BlendFactor::kOne;
++    modification.pixel.rt0_blend_a_factor_for_premult = xenos::BlendFactor::kOne;
++    if (shader.writes_color_target(0)) {
++      auto blend_control =
++          regs.Get<reg::RB_BLENDCONTROL>(reg::RB_BLENDCONTROL::rt_register_indices[0]);
++      if ((blend_control.color_comb_fcn == xenos::BlendOp::kMin ||
++           blend_control.color_comb_fcn == xenos::BlendOp::kMax) &&
++          blend_control.color_srcblend == xenos::BlendFactor::kSrcAlpha &&
++          blend_control.color_destblend == xenos::BlendFactor::kOne) {
++        modification.pixel.rt0_blend_rgb_factor_for_premult = xenos::BlendFactor::kSrcAlpha;
++      }
++      if ((blend_control.alpha_comb_fcn == xenos::BlendOp::kMin ||
++           blend_control.alpha_comb_fcn == xenos::BlendOp::kMax) &&
++          blend_control.alpha_srcblend == xenos::BlendFactor::kSrcAlpha &&
++          blend_control.alpha_destblend == xenos::BlendFactor::kOne) {
++        modification.pixel.rt0_blend_a_factor_for_premult = xenos::BlendFactor::kSrcAlpha;
++      }
++    }
+   }
+ 
+   return modification;
+diff --git a/src/graphics/flags.cpp b/src/graphics/flags.cpp
+index e2983a4..eb5b2cf 100644
+--- a/src/graphics/flags.cpp
++++ b/src/graphics/flags.cpp
+@@ -16,6 +16,11 @@
+ REXCVAR_DEFINE_BOOL(gpu_allow_invalid_fetch_constants, false, "GPU",
+                     "Allow invalid fetch constants");
+ REXCVAR_DEFINE_BOOL(native_2x_msaa, true, "GPU", "Enable native 2x MSAA");
++REXCVAR_DEFINE_BOOL(alpha_to_mask, true, "GPU",
++                    "Honour the guest's alpha-to-mask (alpha to coverage). Off makes "
++                    "dithered surfaces (foliage, shadow edges) opaque instead of showing "
++                    "the 2x2 dither pattern, at the cost of harder edges.")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ REXCVAR_DEFINE_BOOL(depth_float24_round, false, "GPU", "Round float24 depth values");
+ REXCVAR_DEFINE_BOOL(depth_float24_convert_in_pixel_shader, false, "GPU",
+                     "Convert float24 depth in pixel shader");
+diff --git a/src/graphics/pipeline/shader/dxbc_translator_om.cpp b/src/graphics/pipeline/shader/dxbc_translator_om.cpp
+index a7d508a..b60474a 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator_om.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator_om.cpp
+@@ -1563,6 +1563,24 @@ void DxbcShaderTranslator::CompletePixelShader_WriteToRTVs() {
+       }
+       a_.OpEndIf();
+     }
++    // MIN/MAX blending: the factors never reach the fixed-function blender
++    // (D3D12 drops them for these two ops), so apply the source factor here,
++    // to our own output, before it is handed over. The pipeline cache only
++    // asks for this when the destination factor is ONE, which is the case
++    // where pre-multiplying gives exactly the guest's result.
++    // RGB first: it reads alpha, and the alpha line below overwrites it.
++    if (i == 0 && !edram_rov_used_) {
++      const auto modification = GetDxbcShaderModification();
++      if (modification.pixel.rt0_blend_rgb_factor_for_premult == xenos::BlendFactor::kSrcAlpha) {
++        a_.OpMul(dxbc::Dest::R(system_temp_color, 0b0111), dxbc::Src::R(system_temp_color),
++                 dxbc::Src::R(system_temp_color, dxbc::Src::kWWWW));
++      }
++      if (modification.pixel.rt0_blend_a_factor_for_premult == xenos::BlendFactor::kSrcAlpha) {
++        a_.OpMul(dxbc::Dest::R(system_temp_color, 0b1000),
++                 dxbc::Src::R(system_temp_color, dxbc::Src::kWWWW),
++                 dxbc::Src::R(system_temp_color, dxbc::Src::kWWWW));
++      }
++    }
+     // Copy the color from a readable temp register to an output register.
+     a_.OpMov(dxbc::Dest::O(i), dxbc::Src::R(system_temp_color));
+   }
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index a40436e..619df32 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -6241,6 +6241,11 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
+   system_constants_.alpha_test_reference = rb_alpha_ref;
+   uint32_t alpha_to_mask =
+       rb_colorcontrol.alpha_to_mask_enable ? (rb_colorcontrol.value >> 24) | (UINT32_C(1) << 8) : 0;
++  // Mesmo interruptor que o caminho D3D12: o dither 2x2 do alpha-to-mask ve-se
++  // como pontilhado na folhagem e nas arestas das sombras. Ver flags.cpp.
++  if (!REXCVAR_GET(alpha_to_mask)) {
++    alpha_to_mask = 0;
++  }
+   dirty |= system_constants_.alpha_to_mask != alpha_to_mask;
+   system_constants_.alpha_to_mask = alpha_to_mask;
+ 
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index 25976b4..d181926 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -50,6 +50,14 @@ REXCVAR_DEFINE_STRING(gpu_plugin, "", "GPU",
+                       "GPU emulation")
+     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+ 
++// Which graphics API the plugin should use. The plugin only offers what it was
++// compiled with (REXGLUE_USE_D3D12 / REXGLUE_USE_VULKAN); "any" takes the first
++// one it has, which is D3D12 when both are in.
++REXCVAR_DEFINE_STRING(gpu_backend, "any", "GPU",
++                      "Graphics API for the GPU plugin: any, d3d12 or vulkan")
++    .allowed({"any", "d3d12", "vulkan"})
++    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
++
+ namespace rex {
+ 
+ // --- ReXApp ---
+@@ -313,7 +321,7 @@ bool ReXApp::SetupPresentation() {
+   OnPreSetup(config_);
+ 
+   if (!config_.graphics && !config_.gpu_plugin.empty()) {
+-    config_.graphics = rex::system::LoadGpuPlugin(config_.gpu_plugin);
++    config_.graphics = rex::system::LoadGpuPlugin(config_.gpu_plugin, REXCVAR_GET(gpu_backend));
+     if (!config_.graphics) {
+       // Fatal by design: no silent headless fallback.
+       auto msg =

@@ -1,0 +1,393 @@
+# Funcoes recuperadas das LACUNAS de cobertura -- GERADO, nao editar a mao.
+#
+# Regenerar com:
+#   python tools\find_gaps.py ..\extracted\default.xex ^
+#       --init generated/default/mcla_init.cpp ^
+#       --hints config/mcla_functions.toml config/mcla_orphans_scan.toml ^
+#       --code-base 0x82130000 --code-size 0x69D054
+# (correr com o codegen feito SEM este ficheiro, senao mede-se a si proprio)
+#
+# O find_orphans.py procura QUEM CHAMA (ponteiros guardados nos dados). Nao
+# chega: uma tabela de thunks de vtable e alcancada por um ponteiro CALCULADO
+# em runtime (lwz/lwz/mtctr/bctr sobre um objeto) e nao ha ponteiro nenhum para
+# ela nos dados. Foi assim que o segundo arranque morreu, em 0x8249CBF0 -- que
+# esta aqui em baixo.
+#
+# Este ficheiro ataca pelo lado oposto: mede o que ficou DE FORA. Das 30.039
+# funcoes emitidas ficam cobertos 98,73% dos 6,93 MB de codigo; as 14.948
+# lacunas (88 KB) dao 368 funcoes. As restantes 44 lacunas (20 KB) sao
+# descartadas de proposito -- ver a regra conservadora no find_gaps.py: uma
+# peca que salte para o MEIO de outra funcao nao e funcao nenhuma, e uma
+# tabela de saltos ou o corpo de um case, e declara-la parte o jogo em runtime
+# ([FATAL] Unresolved call from ... to ...).
+
+[functions]
+"0x821305B0" = { end = 0x821305B4 }  # 1 instr, blr
+"0x82148C30" = { end = 0x82148C34 }  # 1 instr, blr
+"0x82157C74" = { end = 0x82157CBC }  # 18 instr, b       0x823D924C
+"0x82161C10" = { end = 0x82161C14 }  # 1 instr, blr
+"0x82161CB8" = { end = 0x82161CBC }  # 1 instr, blr
+"0x8218CCA0" = { end = 0x8218CCA4 }  # 1 instr, blr
+"0x8218D524" = { end = 0x8218D594 }  # 28 instr, blr
+"0x8218D594" = { end = 0x8218D5B0 }  # 7 instr, blr
+"0x8218D5B0" = { end = 0x8218D5C8 }  # 6 instr, blr
+"0x8218D5C8" = { end = 0x8218D698 }  # 52 instr, blr
+"0x8218D698" = { end = 0x8218D748 }  # 44 instr, blr
+"0x8218D748" = { end = 0x8218D784 }  # 15 instr, blr
+"0x8218DD14" = { end = 0x8218DD7C }  # 26 instr, blr
+"0x8218DD7C" = { end = 0x8218DDC0 }  # 17 instr, blr
+"0x8218DDC0" = { end = 0x8218DE04 }  # 17 instr, blr
+"0x8218DE04" = { end = 0x8218DE14 }  # 4 instr, blr
+"0x8218DE14" = { end = 0x8218DE24 }  # 4 instr, blr
+"0x8218DE24" = { end = 0x8218DE34 }  # 4 instr, blr
+"0x8218F978" = { end = 0x8218F97C }  # 1 instr, blr
+"0x821B1AE8" = { end = 0x821B1AEC }  # 1 instr, blr
+"0x821B7E50" = { end = 0x821B7E54 }  # 1 instr, blr
+"0x821BA0AC" = { end = 0x821BA128 }  # 31 instr, blr
+"0x821BA128" = { end = 0x821BA1A0 }  # 30 instr, blr
+"0x821BA1A0" = { end = 0x821BA21C }  # 31 instr, blr
+"0x821BA21C" = { end = 0x821BA298 }  # 31 instr, blr
+"0x821C3124" = { end = 0x821C3128 }  # 1 instr, blr
+"0x821C7340" = { end = 0x821C7344 }  # 1 instr, blr
+"0x821CAE4C" = { end = 0x821CAE50 }  # 1 instr, blr
+"0x821D3054" = { end = 0x821D3058 }  # 1 instr, blr
+"0x821D6504" = { end = 0x821D6508 }  # 1 instr, blr
+"0x821D8368" = { end = 0x821D83A0 }  # 14 instr, b       0x821BE3D8
+"0x821D83A0" = { end = 0x821D83AC }  # 3 instr, b       0x821BE780
+"0x821D83AC" = { end = 0x821D83B8 }  # 3 instr, b       0x821BE7E8
+"0x821D83B8" = { end = 0x821D83C0 }  # 2 instr, b       0x821BE3D8
+"0x821D83C0" = { end = 0x821D83CC }  # 3 instr, b       0x821BE780
+"0x821D83CC" = { end = 0x821D83D8 }  # 3 instr, b       0x821BE7E8
+"0x821D83D8" = { end = 0x821D83E4 }  # 3 instr, b       0x821BE7E8
+"0x821D83E4" = { end = 0x821D83F0 }  # 3 instr, b       0x821BE7E8
+"0x821D83F0" = { end = 0x821D83FC }  # 3 instr, b       0x821BE7E8
+"0x821D8C38" = { end = 0x821D8C78 }  # 16 instr, blr
+"0x821D8C78" = { end = 0x821D8CA8 }  # 12 instr, blr
+"0x821D8CA8" = { end = 0x821D8CD8 }  # 12 instr, blr
+"0x821D8CD8" = { end = 0x821D8D18 }  # 16 instr, blr
+"0x821D8D18" = { end = 0x821D8D88 }  # 28 instr, blr
+"0x821E05D0" = { end = 0x821E05DC }  # 3 instr, b       0x823D9210
+"0x821E2350" = { end = 0x821E2354 }  # 1 instr, blr
+"0x821E27D0" = { end = 0x821E27D4 }  # 1 instr, blr
+"0x821F849C" = { end = 0x821F84A0 }  # 1 instr, blr
+"0x82203E28" = { end = 0x82203E4C }  # 9 instr, bctr
+"0x822077A0" = { end = 0x822077A4 }  # 1 instr, blr
+"0x8220B7D0" = { end = 0x8220B810 }  # 16 instr, bctr
+"0x8220B810" = { end = 0x8220B834 }  # 9 instr, blr
+"0x8220DA40" = { end = 0x8220DA50 }  # 4 instr, b       0x8220BF08
+"0x8220DAA0" = { end = 0x8220DAB4 }  # 5 instr, b       0x822048C0
+"0x8222C71C" = { end = 0x8222C720 }  # 1 instr, blr
+"0x82246280" = { end = 0x822462E0 }  # 24 instr, b       0x82130588
+"0x822462E0" = { end = 0x82246314 }  # 13 instr, b       0x82130588
+"0x82246314" = { end = 0x82246348 }  # 13 instr, b       0x82130588
+"0x82246348" = { end = 0x8224637C }  # 13 instr, b       0x82130588
+"0x8224637C" = { end = 0x822463B0 }  # 13 instr, b       0x82130588
+"0x822463B0" = { end = 0x822463E4 }  # 13 instr, b       0x82130588
+"0x822463E4" = { end = 0x82246418 }  # 13 instr, b       0x82130588
+"0x82246418" = { end = 0x8224644C }  # 13 instr, b       0x82130588
+"0x8224644C" = { end = 0x82246480 }  # 13 instr, b       0x82130588
+"0x82246480" = { end = 0x822464B4 }  # 13 instr, b       0x82130588
+"0x822464B4" = { end = 0x822464E8 }  # 13 instr, b       0x82130588
+"0x8225BEE8" = { end = 0x8225BF5C }  # 29 instr, blr
+"0x82262320" = { end = 0x8226233C }  # 7 instr, blr
+"0x82264760" = { end = 0x82264770 }  # 4 instr, b       0x822646E8
+"0x82264770" = { end = 0x82264780 }  # 4 instr, b       0x822C9B10
+"0x8226B5A4" = { end = 0x8226B638 }  # 37 instr, blr
+"0x8227FDF0" = { end = 0x8227FDF8 }  # 2 instr, blr
+"0x82294CC4" = { end = 0x82294CC8 }  # 1 instr, blr
+"0x82299264" = { end = 0x8229928C }  # 10 instr, b       0x822990D8
+"0x8229928C" = { end = 0x82299294 }  # 2 instr, blr
+"0x82299294" = { end = 0x822992E8 }  # 21 instr, b       0x822990D8
+"0x822992E8" = { end = 0x82299320 }  # 14 instr, b       0x822990D8
+"0x8229ADE4" = { end = 0x8229AE08 }  # 9 instr, blr
+"0x8229AE08" = { end = 0x8229AE1C }  # 5 instr, blr
+"0x8229AE1C" = { end = 0x8229AE30 }  # 5 instr, blr
+"0x8229AE30" = { end = 0x8229AE44 }  # 5 instr, blr
+"0x822A56C0" = { end = 0x822A56C4 }  # 1 instr, blr
+"0x822A7E04" = { end = 0x822A7E08 }  # 1 instr, blr
+"0x822A8850" = { end = 0x822A8854 }  # 1 instr, blr
+"0x822A8870" = { end = 0x822A8874 }  # 1 instr, blr
+"0x822A9148" = { end = 0x822A914C }  # 1 instr, blr
+"0x822A9170" = { end = 0x822A9174 }  # 1 instr, blr
+"0x822A9198" = { end = 0x822A919C }  # 1 instr, blr
+"0x822A91C0" = { end = 0x822A91C4 }  # 1 instr, blr
+"0x822AA8FC" = { end = 0x822AA900 }  # 1 instr, blr
+"0x822AA924" = { end = 0x822AA928 }  # 1 instr, blr
+"0x822AB700" = { end = 0x822AB704 }  # 1 instr, blr
+"0x822AD1E8" = { end = 0x822AD1EC }  # 1 instr, blr
+"0x822B88B8" = { end = 0x822B88C8 }  # 4 instr, b       0x822C97B0
+"0x822BC670" = { end = 0x822BC680 }  # 4 instr, b       0x822B9FD0
+"0x822BFB4C" = { end = 0x822BFB50 }  # 1 instr, blr
+"0x822BFB8C" = { end = 0x822BFB90 }  # 1 instr, blr
+"0x822BFBA4" = { end = 0x822BFBA8 }  # 1 instr, blr
+"0x822C9828" = { end = 0x822C98B8 }  # 36 instr, bctr
+"0x822C9FE8" = { end = 0x822CA04C }  # 25 instr, b       0x823889B0
+"0x822EB6DC" = { end = 0x822EB6E0 }  # 1 instr, blr
+"0x822F72B0" = { end = 0x822F72B4 }  # 1 instr, blr
+"0x822F72C8" = { end = 0x822F72CC }  # 1 instr, blr
+"0x822F72E0" = { end = 0x822F72E4 }  # 1 instr, blr
+"0x822FE6BC" = { end = 0x822FE6C0 }  # 1 instr, blr
+"0x823046A0" = { end = 0x823046A4 }  # 1 instr, blr
+"0x823050B0" = { end = 0x823050B4 }  # 1 instr, blr
+"0x82316D3C" = { end = 0x82316D84 }  # 18 instr, blr
+"0x82316D84" = { end = 0x82316DB8 }  # 13 instr, blr
+"0x82316DB8" = { end = 0x82316DD0 }  # 6 instr, blr
+"0x82316DD0" = { end = 0x82316E04 }  # 13 instr, blr
+"0x82316E04" = { end = 0x82316E1C }  # 6 instr, blr
+"0x82316E1C" = { end = 0x82316E50 }  # 13 instr, blr
+"0x82316E50" = { end = 0x82316E68 }  # 6 instr, blr
+"0x82316E68" = { end = 0x82316E9C }  # 13 instr, blr
+"0x82316E9C" = { end = 0x82316EB4 }  # 6 instr, blr
+"0x82316EB4" = { end = 0x82316EE8 }  # 13 instr, blr
+"0x82316EE8" = { end = 0x82316F0C }  # 9 instr, blr
+"0x82316F0C" = { end = 0x82316F4C }  # 16 instr, blr
+"0x82338AFC" = { end = 0x82338B20 }  # 9 instr, b       0x82338200
+"0x82338B20" = { end = 0x82338B30 }  # 4 instr, b       0x82338200
+"0x82338B30" = { end = 0x82338B40 }  # 4 instr, b       0x82338200
+"0x82338B40" = { end = 0x82338B50 }  # 4 instr, b       0x82338200
+"0x82338B50" = { end = 0x82338B60 }  # 4 instr, b       0x82338200
+"0x82349598" = { end = 0x8234961C }  # 33 instr, b       0x82144A28
+"0x8234961C" = { end = 0x82349630 }  # 5 instr, b       0x82144A28
+"0x82349630" = { end = 0x82349644 }  # 5 instr, b       0x82144A28
+"0x82349644" = { end = 0x82349658 }  # 5 instr, b       0x82144A28
+"0x82349658" = { end = 0x8234966C }  # 5 instr, b       0x82144A28
+"0x8234966C" = { end = 0x82349680 }  # 5 instr, b       0x82144A28
+"0x82349680" = { end = 0x82349694 }  # 5 instr, b       0x82144A28
+"0x82349694" = { end = 0x823496A8 }  # 5 instr, b       0x82144A28
+"0x823496A8" = { end = 0x823496BC }  # 5 instr, b       0x82144A28
+"0x823496BC" = { end = 0x823496D0 }  # 5 instr, b       0x82144A28
+"0x823496D0" = { end = 0x823496E4 }  # 5 instr, b       0x82144A28
+"0x823496E4" = { end = 0x823496F8 }  # 5 instr, b       0x82144A28
+"0x823496F8" = { end = 0x8234970C }  # 5 instr, b       0x82144A28
+"0x8234970C" = { end = 0x82349720 }  # 5 instr, b       0x82144A28
+"0x82349720" = { end = 0x82349734 }  # 5 instr, b       0x82144A28
+"0x82349734" = { end = 0x82349748 }  # 5 instr, b       0x82144A28
+"0x82349748" = { end = 0x8234975C }  # 5 instr, b       0x82144A28
+"0x8234975C" = { end = 0x82349770 }  # 5 instr, b       0x82144A28
+"0x82349770" = { end = 0x82349784 }  # 5 instr, b       0x82144A28
+"0x82349784" = { end = 0x82349798 }  # 5 instr, b       0x82144A28
+"0x82349798" = { end = 0x823497AC }  # 5 instr, b       0x82144A28
+"0x823497AC" = { end = 0x823497C0 }  # 5 instr, b       0x82144A28
+"0x823497C0" = { end = 0x823497D4 }  # 5 instr, b       0x82144A28
+"0x823497D4" = { end = 0x823497D8 }  # 1 instr, blr
+"0x82379A54" = { end = 0x82379A58 }  # 1 instr, blr
+"0x8237D018" = { end = 0x8237D01C }  # 1 instr, blr
+"0x8238EBB4" = { end = 0x8238EBD0 }  # 7 instr, blr
+"0x8238EBD0" = { end = 0x8238EBDC }  # 3 instr, blr
+"0x8238EBDC" = { end = 0x8238EBE8 }  # 3 instr, blr
+"0x8238EBE8" = { end = 0x8238EBF4 }  # 3 instr, blr
+"0x823905D4" = { end = 0x823905D8 }  # 1 instr, blr
+"0x823A4B64" = { end = 0x823A4B68 }  # 1 instr, blr
+"0x823A4B94" = { end = 0x823A4B98 }  # 1 instr, blr
+"0x823B3D08" = { end = 0x823B3D0C }  # 1 instr, blr
+"0x823BDFD0" = { end = 0x823BDFD4 }  # 1 instr, blr
+"0x82435AA0" = { end = 0x82435AB0 }  # 4 instr, b       0x824358C8
+"0x82435AB0" = { end = 0x82435B28 }  # 30 instr, blr
+"0x8247A994" = { end = 0x8247A998 }  # 1 instr, blr
+"0x8247D150" = { end = 0x8247D154 }  # 1 instr, blr
+"0x8247D180" = { end = 0x8247D184 }  # 1 instr, blr
+"0x8247D334" = { end = 0x8247D338 }  # 1 instr, blr
+"0x8247F2BC" = { end = 0x8247F2C0 }  # 1 instr, blr
+"0x8248504C" = { end = 0x82485050 }  # 1 instr, blr
+"0x8249CA48" = { end = 0x8249CA68 }  # 8 instr, bctr
+"0x8249CA68" = { end = 0x8249CA88 }  # 8 instr, bctr
+"0x8249CA88" = { end = 0x8249CAA8 }  # 8 instr, bctr
+"0x8249CAA8" = { end = 0x8249CAC8 }  # 8 instr, bctr
+"0x8249CAC8" = { end = 0x8249CAE8 }  # 8 instr, bctr
+"0x8249CBF0" = { end = 0x8249CC00 }  # 4 instr, bctr
+"0x8249CC00" = { end = 0x8249CC10 }  # 4 instr, bctr
+"0x8249CC10" = { end = 0x8249CC20 }  # 4 instr, bctr
+"0x8249E520" = { end = 0x8249E524 }  # 1 instr, blr
+"0x824A36C8" = { end = 0x824A36CC }  # 1 instr, blr
+"0x824A3760" = { end = 0x824A3764 }  # 1 instr, blr
+"0x824A5F7C" = { end = 0x824A5F80 }  # 1 instr, blr
+"0x824ADEEC" = { end = 0x824ADF10 }  # 9 instr, b       0x824ACFF0
+"0x824ADF10" = { end = 0x824ADF14 }  # 1 instr, b       0x824AD040
+"0x824ADF14" = { end = 0x824ADF18 }  # 1 instr, b       0x824AD090
+"0x824ADF18" = { end = 0x824ADF1C }  # 1 instr, b       0x824AD0E0
+"0x824ADF1C" = { end = 0x824ADF20 }  # 1 instr, b       0x824ACE88
+"0x824ADF20" = { end = 0x824ADF24 }  # 1 instr, b       0x824ACE38
+"0x824ADF24" = { end = 0x824ADF28 }  # 1 instr, b       0x824AD278
+"0x824ADF28" = { end = 0x824ADF2C }  # 1 instr, b       0x824AC918
+"0x824AEE88" = { end = 0x824AEE8C }  # 1 instr, blr
+"0x824AFFE8" = { end = 0x824AFFFC }  # 5 instr, b       0x824AF940
+"0x824AFFFC" = { end = 0x824B0000 }  # 1 instr, b       0x824AF760
+"0x824B0000" = { end = 0x824B0004 }  # 1 instr, b       0x824AFD60
+"0x824B0004" = { end = 0x824B0008 }  # 1 instr, b       0x824AFB58
+"0x824B2458" = { end = 0x824B245C }  # 1 instr, blr
+"0x824B2AC4" = { end = 0x824B2AC8 }  # 1 instr, blr
+"0x824B2CF0" = { end = 0x824B2CF4 }  # 1 instr, blr
+"0x824B3B14" = { end = 0x824B3B18 }  # 1 instr, blr
+"0x824B4630" = { end = 0x824B4634 }  # 1 instr, blr
+"0x824B8890" = { end = 0x824B8894 }  # 1 instr, blr
+"0x824C191C" = { end = 0x824C1920 }  # 1 instr, blr
+"0x824C5C68" = { end = 0x824C5C84 }  # 7 instr, b       0x824C52E0
+"0x824C5C84" = { end = 0x824C5C90 }  # 3 instr, b       0x824C52E0
+"0x824C5C90" = { end = 0x824C5C9C }  # 3 instr, b       0x824C52E0
+"0x824C5C9C" = { end = 0x824C5CA8 }  # 3 instr, b       0x824C52E0
+"0x824C64A0" = { end = 0x824C64A4 }  # 1 instr, blr
+"0x824C6784" = { end = 0x824C6788 }  # 1 instr, blr
+"0x824C67C4" = { end = 0x824C67C8 }  # 1 instr, blr
+"0x824DC064" = { end = 0x824DC068 }  # 1 instr, blr
+"0x824DC0A0" = { end = 0x824DC0A4 }  # 1 instr, blr
+"0x824DC0E8" = { end = 0x824DC0EC }  # 1 instr, blr
+"0x824DC130" = { end = 0x824DC134 }  # 1 instr, blr
+"0x824DC178" = { end = 0x824DC17C }  # 1 instr, blr
+"0x824DC1B8" = { end = 0x824DC1BC }  # 1 instr, blr
+"0x824DC218" = { end = 0x824DC21C }  # 1 instr, blr
+"0x824DC258" = { end = 0x824DC25C }  # 1 instr, blr
+"0x824DC4D0" = { end = 0x824DC4D4 }  # 1 instr, blr
+"0x824E8E98" = { end = 0x824E8EC0 }  # 10 instr, blr
+"0x824E8EC0" = { end = 0x824E8EC8 }  # 2 instr, blr
+"0x824E8EF4" = { end = 0x824E8F1C }  # 10 instr, blr
+"0x824E8F1C" = { end = 0x824E8F24 }  # 2 instr, blr
+"0x824F1908" = { end = 0x824F190C }  # 1 instr, blr
+"0x825094C4" = { end = 0x825094F4 }  # 12 instr, blr
+"0x825094F4" = { end = 0x82509514 }  # 8 instr, blr
+"0x82509514" = { end = 0x82509534 }  # 8 instr, blr
+"0x82509534" = { end = 0x82509554 }  # 8 instr, blr
+"0x8252A850" = { end = 0x8252A854 }  # 1 instr, blr
+"0x82540690" = { end = 0x82540694 }  # 1 instr, blr
+"0x8255285C" = { end = 0x82552860 }  # 1 instr, blr
+"0x82552EBC" = { end = 0x82552EC0 }  # 1 instr, blr
+"0x82554060" = { end = 0x82554080 }  # 8 instr, bctr
+"0x82554080" = { end = 0x8255409C }  # 7 instr, bctr
+"0x82554DC0" = { end = 0x82554DD4 }  # 5 instr, blr
+"0x82558220" = { end = 0x82558224 }  # 1 instr, blr
+"0x8255FDB4" = { end = 0x8255FDB8 }  # 1 instr, blr
+"0x82561E7C" = { end = 0x82561E80 }  # 1 instr, blr
+"0x8258C100" = { end = 0x8258C104 }  # 1 instr, blr
+"0x8258C17C" = { end = 0x8258C180 }  # 1 instr, blr
+"0x8258E7EC" = { end = 0x8258E7F0 }  # 1 instr, blr
+"0x8259355C" = { end = 0x82593560 }  # 1 instr, blr
+"0x825935E4" = { end = 0x825935E8 }  # 1 instr, blr
+"0x82595358" = { end = 0x8259535C }  # 1 instr, blr
+"0x825A205C" = { end = 0x825A2060 }  # 1 instr, blr
+"0x825A8018" = { end = 0x825A801C }  # 1 instr, blr
+"0x825B11D8" = { end = 0x825B11DC }  # 1 instr, blr
+"0x825B9C40" = { end = 0x825B9C90 }  # 20 instr, blr
+"0x825B9C90" = { end = 0x825B9CD0 }  # 16 instr, blr
+"0x825B9CD0" = { end = 0x825B9D10 }  # 16 instr, blr
+"0x825B9D80" = { end = 0x825B9DA4 }  # 9 instr, blr
+"0x825B9DA4" = { end = 0x825B9DB8 }  # 5 instr, blr
+"0x825B9DB8" = { end = 0x825B9DCC }  # 5 instr, blr
+"0x825B9DCC" = { end = 0x825B9DEC }  # 8 instr, blr
+"0x825BEBD0" = { end = 0x825BEBD4 }  # 1 instr, blr
+"0x825C0628" = { end = 0x825C062C }  # 1 instr, blr
+"0x825C3314" = { end = 0x825C3318 }  # 1 instr, blr
+"0x825F9060" = { end = 0x825F9064 }  # 1 instr, blr
+"0x825F9328" = { end = 0x825F932C }  # 1 instr, blr
+"0x825F9440" = { end = 0x825F9444 }  # 1 instr, blr
+"0x8261237C" = { end = 0x82612380 }  # 1 instr, blr
+"0x826156C0" = { end = 0x826156C4 }  # 1 instr, blr
+"0x82615708" = { end = 0x8261570C }  # 1 instr, blr
+"0x8261F700" = { end = 0x8261F704 }  # 1 instr, blr
+"0x8261F968" = { end = 0x8261F96C }  # 1 instr, blr
+"0x82620CD0" = { end = 0x82620CD4 }  # 1 instr, blr
+"0x826302B0" = { end = 0x826302B4 }  # 1 instr, blr
+"0x82631D08" = { end = 0x82631D0C }  # 1 instr, blr
+"0x82631D78" = { end = 0x82631D7C }  # 1 instr, blr
+"0x826372F8" = { end = 0x826372FC }  # 1 instr, blr
+"0x8263D098" = { end = 0x8263D09C }  # 1 instr, blr
+"0x826555C8" = { end = 0x826555D4 }  # 3 instr, blr
+"0x8266AA94" = { end = 0x8266AAC4 }  # 12 instr, bctr
+"0x8266AAC4" = { end = 0x8266AADC }  # 6 instr, bctr
+"0x8266AADC" = { end = 0x8266AAF4 }  # 6 instr, bctr
+"0x8266AAF4" = { end = 0x8266AB0C }  # 6 instr, bctr
+"0x8266AB0C" = { end = 0x8266AB24 }  # 6 instr, bctr
+"0x8266AB24" = { end = 0x8266AB3C }  # 6 instr, bctr
+"0x8266AB3C" = { end = 0x8266AB40 }  # 1 instr, blr
+"0x8266AB7C" = { end = 0x8266ABA8 }  # 11 instr, bctr
+"0x8266ABA8" = { end = 0x8266ABC0 }  # 6 instr, bctr
+"0x8266ABC0" = { end = 0x8266ABD8 }  # 6 instr, bctr
+"0x8266ABD8" = { end = 0x8266ABF0 }  # 6 instr, bctr
+"0x8266ABF0" = { end = 0x8266AC08 }  # 6 instr, bctr
+"0x8266AC08" = { end = 0x8266AC0C }  # 1 instr, blr
+"0x826809E0" = { end = 0x826809F8 }  # 6 instr, b       0x826803F0
+"0x82683748" = { end = 0x8268374C }  # 1 instr, blr
+"0x82690CC4" = { end = 0x82690CC8 }  # 1 instr, blr
+"0x82690E48" = { end = 0x82690E4C }  # 1 instr, blr
+"0x82690E70" = { end = 0x82690E74 }  # 1 instr, blr
+"0x82691B74" = { end = 0x82691B78 }  # 1 instr, blr
+"0x826B4920" = { end = 0x826B49EC }  # 51 instr, b       0x826B34F8
+"0x826B49EC" = { end = 0x826B49F8 }  # 3 instr, b       0x826B34F8
+"0x826B49F8" = { end = 0x826B4A04 }  # 3 instr, b       0x826B34F8
+"0x826B4A04" = { end = 0x826B4A10 }  # 3 instr, b       0x826B34F8
+"0x826B4A10" = { end = 0x826B4A1C }  # 3 instr, b       0x826B34F8
+"0x826B4A1C" = { end = 0x826B4A28 }  # 3 instr, b       0x826B34F8
+"0x826B4A28" = { end = 0x826B4A34 }  # 3 instr, b       0x826B34F8
+"0x826B4A34" = { end = 0x826B4A40 }  # 3 instr, b       0x826B34F8
+"0x826B4A40" = { end = 0x826B4A4C }  # 3 instr, b       0x826B34F8
+"0x826B4A4C" = { end = 0x826B4A58 }  # 3 instr, b       0x826B34F8
+"0x826B4A58" = { end = 0x826B4A5C }  # 1 instr, blr
+"0x826B6960" = { end = 0x826B6964 }  # 1 instr, blr
+"0x826BF060" = { end = 0x826BF064 }  # 1 instr, blr
+"0x826C06A8" = { end = 0x826C06DC }  # 13 instr, blr
+"0x826D1748" = { end = 0x826D174C }  # 1 instr, blr
+"0x826DEEC0" = { end = 0x826DEEC4 }  # 1 instr, blr
+"0x826E3B74" = { end = 0x826E3B78 }  # 1 instr, blr
+"0x826E9460" = { end = 0x826E9464 }  # 1 instr, blr
+"0x826E94E0" = { end = 0x826E94E4 }  # 1 instr, blr
+"0x826E95C0" = { end = 0x826E95C4 }  # 1 instr, blr
+"0x826E95E8" = { end = 0x826E95EC }  # 1 instr, blr
+"0x826E970C" = { end = 0x826E9710 }  # 1 instr, blr
+"0x826E9730" = { end = 0x826E9734 }  # 1 instr, blr
+"0x826F8DF8" = { end = 0x826F8E7C }  # 33 instr, b       0x82144A28
+"0x826F8E7C" = { end = 0x826F8E90 }  # 5 instr, b       0x82144A28
+"0x826F8E90" = { end = 0x826F8EA4 }  # 5 instr, b       0x82144A28
+"0x826F8EA4" = { end = 0x826F8EB8 }  # 5 instr, b       0x82144A28
+"0x826F8EB8" = { end = 0x826F8ECC }  # 5 instr, b       0x82144A28
+"0x826F8ECC" = { end = 0x826F8EE0 }  # 5 instr, b       0x82144A28
+"0x826F8EE0" = { end = 0x826F8EF4 }  # 5 instr, b       0x82144A28
+"0x826F8EF4" = { end = 0x826F8F08 }  # 5 instr, b       0x82144A28
+"0x826F8F08" = { end = 0x826F8F1C }  # 5 instr, b       0x82144A28
+"0x826F8F1C" = { end = 0x826F8F30 }  # 5 instr, b       0x82144A28
+"0x826F8F30" = { end = 0x826F8F44 }  # 5 instr, b       0x82144A28
+"0x826F8F44" = { end = 0x826F8F58 }  # 5 instr, b       0x82144A28
+"0x826F8F58" = { end = 0x826F8F6C }  # 5 instr, b       0x82144A28
+"0x826F8F6C" = { end = 0x826F8F80 }  # 5 instr, b       0x82144A28
+"0x826F8F80" = { end = 0x826F8F94 }  # 5 instr, b       0x82144A28
+"0x826F8F94" = { end = 0x826F8FA8 }  # 5 instr, b       0x82144A28
+"0x826F8FA8" = { end = 0x826F8FBC }  # 5 instr, b       0x82144A28
+"0x826F8FBC" = { end = 0x826F8FD0 }  # 5 instr, b       0x82144A28
+"0x826F8FD0" = { end = 0x826F8FE4 }  # 5 instr, b       0x82144A28
+"0x826F8FE4" = { end = 0x826F8FF8 }  # 5 instr, b       0x82144A28
+"0x826F8FF8" = { end = 0x826F900C }  # 5 instr, b       0x82144A28
+"0x826F900C" = { end = 0x826F9020 }  # 5 instr, b       0x82144A28
+"0x826F9020" = { end = 0x826F9034 }  # 5 instr, b       0x82144A28
+"0x826F9034" = { end = 0x826F9038 }  # 1 instr, blr
+"0x826FC580" = { end = 0x826FC584 }  # 1 instr, blr
+"0x826FC5A4" = { end = 0x826FC5A8 }  # 1 instr, blr
+"0x826FC5D0" = { end = 0x826FC5D4 }  # 1 instr, blr
+"0x826FCBC8" = { end = 0x826FCBCC }  # 1 instr, blr
+"0x8271C200" = { end = 0x8271C234 }  # 13 instr, blr
+"0x8271C234" = { end = 0x8271C240 }  # 3 instr, b       0x827A6E68
+"0x8271C240" = { end = 0x8271C24C }  # 3 instr, b       0x827A6E68
+"0x8271C24C" = { end = 0x8271C258 }  # 3 instr, b       0x827A6E68
+"0x8271C258" = { end = 0x8271C264 }  # 3 instr, b       0x827A6E68
+"0x8271C264" = { end = 0x8271C270 }  # 3 instr, b       0x827A6E68
+"0x8271C270" = { end = 0x8271C27C }  # 3 instr, b       0x827A6E68
+"0x8271C27C" = { end = 0x8271C288 }  # 3 instr, b       0x827A6E68
+"0x8272128C" = { end = 0x827212B0 }  # 9 instr, b       0x82720908
+"0x827212B0" = { end = 0x827212B4 }  # 1 instr, b       0x82720908
+"0x827212B4" = { end = 0x827212B8 }  # 1 instr, b       0x82720478
+"0x827212B8" = { end = 0x827212BC }  # 1 instr, b       0x82720C58
+"0x827212BC" = { end = 0x827212C4 }  # 2 instr, b       0x82725FB0
+"0x827212C4" = { end = 0x827212DC }  # 6 instr, b       0x827250A8
+"0x827212DC" = { end = 0x827212F0 }  # 5 instr, b       0x82724CF0
+"0x827212F0" = { end = 0x827212F4 }  # 1 instr, blr
+"0x8272C5C8" = { end = 0x8272C5CC }  # 1 instr, blr
+"0x827363D0" = { end = 0x82736404 }  # 13 instr, b       0x827361F0
+"0x82736404" = { end = 0x82736414 }  # 4 instr, b       0x82737D68
+"0x82736414" = { end = 0x82736424 }  # 4 instr, b       0x8272F9B8
+"0x82736424" = { end = 0x82736434 }  # 4 instr, b       0x82737968
+"0x82736434" = { end = 0x82736440 }  # 3 instr, b       0x821BD618
+"0x82736440" = { end = 0x82736450 }  # 4 instr, b       0x827376E0
+"0x82736450" = { end = 0x82736454 }  # 1 instr, blr
+"0x827366A8" = { end = 0x827366AC }  # 1 instr, blr
+"0x8275E8A0" = { end = 0x8275E8A4 }  # 1 instr, blr
+"0x82771044" = { end = 0x82771048 }  # 1 instr, blr
+"0x8278F3B0" = { end = 0x8278F3B4 }  # 1 instr, blr
+"0x827B8728" = { end = 0x827B8734 }  # 3 instr, b       0x82130000
+"0x827BA170" = { end = 0x827BA174 }  # 1 instr, blr
+

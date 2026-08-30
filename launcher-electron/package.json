@@ -1,0 +1,12 @@
+{
+  "name": "mcla-launcher",
+  "version": "1.0.0",
+  "description": "Launcher do Midnight Club: Los Angeles recompilado",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

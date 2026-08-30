@@ -1,0 +1,288 @@
+# Hooks a meio de funcao (midasm) -- a correcao do delta time.
+#
+# PORQUE HOOKS E NAO UM PATCH AO XEX
+#
+# O patch "60 FPS" do Xenia poe um salto cego em 0x821BDB08. Isso passa ao lado
+# de tudo o que vem a seguir dentro de sub_821BDA90 (o dono do temporizador do
+# motor), incluindo:
+#   - o bloco que avanca os acumuladores de tempo [r3+0x14] e [r3+0x18], que
+#     ficam congelados em 0.0333;
+#   - a guarda de reset [r3+0x38]: num frame de reset o campo do ultimo tick
+#     esta velho, o delta medido sai lixo e o audio rebenta.
+# E ha DOIS caminhos de timestep fixo, nao um -- corrigir so um deixa o jogo a
+# velocidade dupla.
+#
+# Analise original: LARecomp (github.com/mzzvxm/larecomp),
+# documentation/TECHNICAL_NOTES.md, seccao 2. A implementacao aqui e nossa.
+#
+# O objeto do temporizador vive num endereco fixo, por isso os campos tambem:
+#   [r3+0x08] 0x827D7508  delta do frame, ja com escala de tempo (o que o motor usa)
+#   [r3+0x14] 0x827D7514  tempo acumulado A
+#   [r3+0x18] 0x827D7518  tempo acumulado B
+#   [r3+0x20] 0x827D7520  passo fixo (33,3 ms)
+#   [r3+0x58] 0x827D7558  delta do frame medido, sem escala
+
+# --- 1. teto por frame ------------------------------------------------------
+# 0x821BDAB0 = subf r8,r10,r11 : ticks decorridos desde o frame anterior.
+# Corre SEMPRE, mesmo com real_frame_delta desligado: e a ultima defesa contra
+# um delta sem limite a chegar a fisica e ao audio depois de uma paragem de
+# streaming. A 30 Hz nunca dispara, porque o passo fixo do jogo nao chega la.
+[[midasm_hook]]
+name = "MclaFrameDeltaClamp"
+address = 0x821BDAB0
+after_instruction = true
+registers = ["r8"]
+
+# --- 2. saltar o bloco de timestep fixo -------------------------------------
+# 0x821BDB58 = lis r11, flt_82000ED4@ha : cabeca do bloco que compara o delta
+# medido com o passo fixo e, se o medido for maior, escreve o FIXO por cima do
+# delta sem escala [r3+0x58] e do delta do jogo [r3+8].
+# Saltar daqui para loc_821BDC34 salta so esse bloco -- os acumuladores ja
+# foram atualizados antes deste ponto, e a guarda de reset em 0x821BDB08
+# continua a correr.
+[[midasm_hook]]
+name = "MclaUseRealDelta"
+address = 0x821BDB58
+jump_address_on_true = 0x821BDC34
+
+# --- 3. o OUTRO caminho de timestep fixo ------------------------------------
+# 0x821BDB90 (loc_821BDB90) e alcancado de 0x821BDB1C / 0x821BDB28 quando
+# [r3+0x3A] ou [r3+0x3C] esta ligado -- medido: em TODOS os frames de jogo. Fica
+# ANTES do bloco acima, por isso o salto do hook 2 nunca lhe toca.
+# Hook depois de `lfs f11,0x20(r3)`; o f11 alimenta `stfs f11,0x58(r3)` e
+# `fmuls f0,f11,f13` -> `stfs f0,8(r3)`, portanto trocar f11 pelo [r3+0x58]
+# publica o delta medido tambem por aqui.
+[[midasm_hook]]
+name = "MclaFixedStepPath"
+address = 0x821BDB90
+after_instruction = true
+registers = ["r3", "f11"]
+
+# --- 4. o ciclo de flush de cache -------------------------------------------
+# sub_821D5510 e um ciclo de dcbf/dcbst que percorre um buffer de 128 em 128
+# bytes, para o Xenon ver na memoria o que a CPU escreveu na cache. No x86_64 as
+# caches sao COERENTES: nao ha nada a fazer, e o ciclo e trabalho puro
+# desperdicado. O LARecomp mediu no MCLA uma mediana de 4.976 chamadas por
+# segundo, com picos de 9.936, e 33,5 GB de intervalo percorrido numa sessao de
+# 8,5 minutos.
+#
+# O hook devolve true e a funcao inteira e saltada -- mas NAO sem antes deixar
+# uma barreira de memoria: o ciclo tambem serve de ponto de publicacao, e o
+# descodificador XMA e o worker de audio correm noutras threads do host. Tirar a
+# barreira ja foi associado a estalidos no audio.
+#
+# Desliga-se com o cvar skip_cache_flush.
+[[midasm_hook]]
+name = "MclaFlushDataCache"
+address = 0x821D5510
+return_on_true = true
+
+# --- 5. desfoque de movimento -----------------------------------------------
+# Dois `bl 0x8218A568` cujo resultado vai para [r31+0xD48] e [r31+0xD4C]. O
+# patch do Xenia troca cada um por `li r3,0`; aqui faz-se o mesmo, mas com um
+# cvar (motion_blur) para se poder ligar e desligar no menu.
+[[midasm_hook]]
+name = "MclaMotionBlurA"
+address = 0x8260D0B8
+registers = ["r3"]
+jump_address_on_true = 0x8260D0BC
+
+[[midasm_hook]]
+name = "MclaMotionBlurB"
+address = 0x8260D0D4
+registers = ["r3"]
+jump_address_on_true = 0x8260D0D8
+
+# --- 6. MSAA do jogo --------------------------------------------------------
+# 0x822E4B80 = `lwz r11,4(r10)`: le a contagem de amostras. O patch do Xenia
+# troca por `li r11,1`. Com o hook depois da instrucao, escreve-se 1 no r11 so
+# quando o cvar msaa esta desligado.
+[[midasm_hook]]
+name = "MclaMsaaSamples"
+address = 0x822E4B80
+after_instruction = true
+registers = ["r11"]
+
+# --- 7. sombras da folhagem -------------------------------------------------
+# 0x8230C87C = `bc 0x8230CA3C`, o ramo que decide se as arvores projetam
+# sombra. O patch do Xenia torna-o incondicional; aqui salta-se so quando o
+# cvar foliage_shadows esta desligado.
+[[midasm_hook]]
+name = "MclaFoliageShadows"
+address = 0x8230C87C
+jump_address_on_true = 0x8230CA3C
+
+
+# --- 9. desfoque de profundidade (o "borrao" da camara) ---------------------
+# sub_8260EBB8 e a entrada do composite do DoF, com r3 = objeto de DoF. Zerar o
+# vetor de circulo-de-confusao em +0xF0 tira o desfoque com a cena intacta --
+# em jogo, nos menus e na camara livre.
+#
+# Becos sem saida documentados pelo LARecomp (nao repetir):
+#   - travar o bloco `*(dof+0x13C)==2` apaga TODO o 3D: esse campo so quer dizer
+#     "objeto de pos-processamento inicializado";
+#   - return_on_true na entrada do aplicador sub_823078D8 salta a inicializacao
+#     dos render targets e rebenta com "invalid function";
+#   - mexer em +0x158/+0x128/+0x138/+0x1B0 branqueia ou dessatura a imagem.
+# So o +0xF0.
+[[midasm_hook]]
+name = "MclaDofComposite"
+address = 0x8260EBB8
+registers = ["r3"]
+
+# --- 10. registo das opcoes de programador ----------------------------------
+# sub_821C06C8 constroi o no da opcao:
+#     stw r4, 8(r3)    valor por omissao
+#     stw r5, 0(r3)    nome
+#     stw r9, 4(r3)    <- ZERA o valor corrente
+#     ...              insere na lista ligada em 0x828559E4
+# 0x821C06EC e o `blr`: o no ja esta completo e ainda ninguem o leu.
+#
+# E preciso escrever AQUI, e nao so no hook de frame: as opcoes de sombras sao
+# lidas a cada frame (por isso pegavam), mas o transito e os peoes so sao lidos
+# quando o mundo carrega -- escrever depois disso nao muda nada, como se viu.
+[[midasm_hook]]
+name = "MclaDevOptionRegistered"
+address = 0x821C06EC
+registers = ["r3"]
+
+# --- 11. estado de cutscene -------------------------------------------------
+# Nao ha bandeira global de "ha cutscene a correr" -- ja se tentou pelo campo
+# +0xF34 do objeto de cine (sub_823BB408) e esse esta SEMPRE ligado, tanto no
+# atract como a conduzir, por isso nao distingue nada.
+#
+# O que distingue sao as TRANSICOES. O mcCineScript escreve tres linhas de log
+# e cada uma marca um momento exato:
+#
+#   "[CINESCRIPT] cutscene selected: %s"      -> comecou   sub_823BCC58
+#   "[mcCineScript] cutscene finishing:  %s." -> acabou    sub_823C37F8
+#   "CineScript_SKIPPING_CUTSCENE"            -> saltada   0x823C780C
+#
+# Duas delas sao hooks a ENTRADA da funcao, nao sobre a linha de log: a do
+# "selected" fica depois de um par de comparacoes e nao dispara sempre -- medido
+# no atract, so o "skipping" apareceu. A entrada dispara de certeza.
+[[midasm_hook]]
+name = "MclaCutsceneComecou"
+address = 0x823BCC64
+
+[[midasm_hook]]
+name = "MclaCutsceneAcabou"
+address = 0x823C3804
+
+[[midasm_hook]]
+name = "MclaCutsceneSaltada"
+address = 0x823C780C
+
+# --- 12. onde o JOGO emite desenhos -----------------------------------------
+# Achados por varrer a imagem a procura de quem monta cabecalhos de pacote PM4
+# do tipo 3 com os opcodes de desenho (0x22 DRAW_INDX, 0x36 DRAW_INDX_2). Sao
+# oito sitios em sete funcoes. Contar quantos desenhos saem de cada um diz onde
+# um caminho nativo se deve enfiar -- interceptar a funcao errada seria cobrir
+# 3% do frame.
+#
+# TEMPORARIO: e so medicao. Sai quando a resposta estiver na memoria do projeto.
+
+# DRAW_INDX     sub_82413068
+[[midasm_hook]]
+name = "MclaDrawA"
+address = 0x82413164
+
+# DRAW_INDX_2   sub_82417538
+[[midasm_hook]]
+name = "MclaDrawB"
+address = 0x824175B0
+
+# DRAW_INDX_2   sub_82417538
+[[midasm_hook]]
+name = "MclaDrawC"
+address = 0x82417614
+
+# DRAW_INDX_2   sub_82418350
+[[midasm_hook]]
+name = "MclaDrawD"
+address = 0x824185AC
+
+# DRAW_INDX     sub_8241CD88
+[[midasm_hook]]
+name = "MclaDrawE"
+address = 0x8241D108
+
+# DRAW_INDX     sub_8241D230
+[[midasm_hook]]
+name = "MclaDrawF"
+address = 0x8241D4FC
+
+# DRAW_INDX     sub_8241D620
+[[midasm_hook]]
+name = "MclaDrawG"
+address = 0x8241D95C
+
+# DRAW_INDX_2   sub_82422488
+[[midasm_hook]]
+name = "MclaDrawH"
+address = 0x8242255C
+
+# DRAW_INDX     sub_8241CD88 (outro ramo)
+[[midasm_hook]]
+name = "MclaDrawI"
+address = 0x8241D180
+
+# DRAW_INDX     sub_8241D230 (outro ramo)
+[[midasm_hook]]
+name = "MclaDrawJ"
+address = 0x8241D574
+
+# DRAW_INDX     sub_8241D620 (outro ramo)
+[[midasm_hook]]
+name = "MclaDrawK"
+address = 0x8241D9C8
+
+# DRAW_INDX_2   sub_82422488 (outro ramo)
+[[midasm_hook]]
+name = "MclaDrawL"
+address = 0x8242283C
+
+# DRAW_INDX_2
+[[midasm_hook]]
+name = "MclaDrawM"
+address = 0x824278D0
+
+# DRAW_INDX_2
+[[midasm_hook]]
+name = "MclaDrawN"
+address = 0x8242E488
+
+# --- 13. os argumentos do desenho principal ---------------------------------
+# sub_8241D620 faz 80% dos desenhos. O hook fica depois do prologo (o stwu em
+# 0x8241D628) e antes do `mr r31,r3`, portanto r3..r7 ainda sao os argumentos.
+# TEMPORARIO: e para decifrar o descritor, sai quando estiver mapeado.
+[[midasm_hook]]
+name = "MclaDrawArgs"
+address = 0x8241D628
+registers = ["r3", "r4", "r5", "r6", "r7"]
+
+# --- 14. a funcao de estado principal ---------------------------------------
+# sub_82413660: 9 chamadores, monta pacotes SET_CONSTANT. Hook depois do
+# prologo (o stwu em 0x82413668), com os argumentos ainda em r3..r7.
+# TEMPORARIO: medicao para dimensionar o caminho nativo.
+[[midasm_hook]]
+name = "MclaEstado"
+address = 0x82413668
+registers = ["r3", "r4", "r5", "r6", "r7"]
+
+# --- 15. o descarregador de estado ------------------------------------------
+# sub_82424670: emite SET_CONSTANT, SET_CONSTANT2 e IM_LOAD. Hook depois do
+# prologo (o stwu em 0x82424678), com r3 e r4 ainda intactos.
+# TEMPORARIO: medicao.
+[[midasm_hook]]
+name = "MclaFlushEstado"
+address = 0x82424678
+registers = ["r3", "r4"]
+
+# --- 16. constantes de shader -----------------------------------------------
+# sub_82420BA8: 22 chamadores, emite IM_LOAD_IMMEDIATE. Hook depois do prologo
+# (o stwu em 0x82420BB4). TEMPORARIO: medicao.
+[[midasm_hook]]
+name = "MclaConstShader"
+address = 0x82420BB4
+registers = ["r3", "r4", "r5", "r6", "r7"]

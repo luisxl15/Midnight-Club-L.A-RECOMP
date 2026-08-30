@@ -1,0 +1,43 @@
+# Patches do Xenia Canary a aplicar ao XEX antes do codegen.
+# Um nome por linha, exatamente como aparece no ficheiro de patches
+# (../patches/mcla_ce_xenia.patch.toml). '#' comenta.
+#
+# Mexer aqui obriga a repetir os TRES passos: 0-PATCH, 1-CODEGEN, 2-BUILD.
+# Nao ha atalho -- um patch de codigo tem de passar pelo tradutor.
+#
+# Ver o que existe:
+#   python tools\apply_patches.py ..\extracted\default.xex ^
+#       ..\patches\mcla_ce_xenia.patch.toml --list
+
+# --- LIGADO -----------------------------------------------------------------
+
+# Intervalo de presentacao 30 Hz -> 60 Hz. E METADE do patch "60 FPS - Game
+# Speed Fix" do Xenia; a outra metade (o salto cego em 0x821BDB08) esta ERRADA
+# e foi substituida pelos hooks de config/mcla_hooks.toml. Ver o cabecalho de
+# ../patches/mcla_local.patch.toml.
+Present Interval 60Hz
+
+# --- DESLIGADOS (descomenta o que quiseres) ---------------------------------
+
+# NAO ligar: faz as duas escritas, e a do salto cego passa ao lado dos dois
+# caminhos de timestep fixo, congela os acumuladores de tempo e tira a guarda
+# de reset (audio rebenta). A correcao boa esta em config/mcla_hooks.toml.
+# 60 FPS - Game Speed Fix
+
+# Salta a intro. No Xenia pede ROV para nao dar artefactos; o nosso backend
+# D3D12 tem ROV ("Rasterizer-ordered views: yes" no log), mas nao esta testado.
+# Skip Intro
+
+# O motion blur do jogo. Cosmetico -- so o liga se vires rasto estranho.
+# Disable Motion Blur
+
+# Desempenho: arvores e folhagem deixam de projetar sombra.
+# Disable Imposter Shadows - Performance Mode
+
+# Desempenho: desliga o MSAA do jogo. O jogo pede 2xMSAA e a emulacao de EDRAM
+# paga isso caro. Custo visual: mais serrilhado.
+# Disable MSAA
+
+# Reencaminha o DbgPrint do jogo para uma rotina de impressao a serio. So para
+# depurar: enche o log.
+# DbgPrint

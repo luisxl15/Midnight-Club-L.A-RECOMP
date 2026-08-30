@@ -1,0 +1,187 @@
+# Valores de FABRICA do mcla.exe.
+#
+# Este ficheiro NAO e o que o jogo le em cada arranque. O 2-BUILD.bat copia-o
+# para junto do exe como mclarecomp.default.toml, e o MclaApp::OnConfigurePaths
+# usa-o so para semear as definicoes do utilizador na primeira execucao:
+#
+#   config/mcla.toml --(build)--> out/build/.../mclarecomp.default.toml
+#                                        |  (so se ainda nao existir)
+#                                        v
+#                            <pasta do exe>\mclarecomp.toml   <- LIDO E GRAVADO
+#
+# Para repor tudo de fabrica: apaga o mclarecomp.toml e reabre o jogo.
+
+# O 0.9.0 tirou a emulacao de GPU do runtime e po-la num plugin carregavel.
+# Ter o rexgpu-xenos.dll ao lado do exe NAO chega -- e preciso escolhe-lo aqui.
+# Sem isto as chamadas de kernel Vd* sao ignoradas, o ring buffer nunca
+# inicializa e o jogo rebenta na inicializacao grafica.
+gpu_plugin = "xenos"
+
+# ATENCAO ao log_level: em "debug" o jogo passa de ~44 para ~15 FPS, porque
+# cada linha vai para o disco dentro do frame. So poe em debug para caçar um
+# problema, e volta a por em "info" a seguir.
+log_verbose = false
+log_level = "info"
+
+# ---------------------------------------------------------------------------
+# CORRECOES ESPECIFICAS DO JOGO
+# ---------------------------------------------------------------------------
+# Leitura de volta do render-to-texture.
+#
+# NAO POR "none". Os predios distantes sao IMPOSTORES: desenhados para textura e
+# mostrados como paineis. Sem leitura de volta, o painel fica velho e eles
+# piscam -- so param quando te aproximas e passam a geometria real.
+#
+# Medido: diferenca entre frames consecutivos na faixa do horizonte (mediana),
+# e FPS na mesma cena parada:
+#
+#     none  piscar 28,21   43,1 FPS   <- parte os impostores
+#     some  piscar  1,31   35,0 FPS
+#     fast  piscar  0,02   37,8 FPS
+#     full  piscar  0,01   44,0 FPS   <- limpo E o mais rapido
+#
+# O "full" e contraintuitivo (a descricao do SDK diz "exato mas trava o GPU"),
+# mas neste jogo ganha: o "fast" copia TODOS os frames, o "full" so le quando o
+# jogo pede. Se alguma vez vires piscar, "fast" e o conservador.
+readback_resolve = "full"
+
+# Disco Complete Edition: sem mascara de licenca o jogo trata o conteudo extra
+# (carros, mapas, DLC ja no disco) como nao comprado. 1 = tudo licenciado.
+# Mesmo valor que o xenia-manager recomenda para este titulo.
+license_mask = 1
+
+# Folhagem e sombras pontilhadas.
+#
+# O Xenos converte o alfa numa mascara de COBERTURA com um padrao dither de
+# 2x2 (alpha-to-mask). Com as 2 amostras de MSAA que o jogo pede, isso da tres
+# niveis por pixel; numa consola ligada a uma TV o padrao desaparece na
+# imagem. Aqui, pixel a pixel, ve-se: as palmeiras e as arestas das sombras
+# ficam com um reticulo de furos.
+#
+# Provado por medicao: com isto a false o pontilhado desaparece por completo.
+# Nao e uma correcao de exatidao -- e uma escolha. false torna esses pixeis
+# opacos (folhas com aresta mais dura, sem furos); true reproduz o que a
+# consola fazia (com o padrao a vista).
+#
+# O LARecomp e o xenia-edge tambem nao resolveram isto de outra maneira.
+alpha_to_mask = false
+
+# --- TEMPO / RITMO DE FRAMES ------------------------------------------------
+# Faz o motor consumir o tempo medido em vez do passo fixo de 33,3 ms (hooks de
+# config/mcla_hooks.toml). Desligar volta ao comportamento do disco: acima de
+# 30 FPS o mundo anda depressa demais.
+real_frame_delta = true
+
+# Teto, em ms, do que UM frame pode fazer avancar o relogio do jogo. Protege a
+# fisica e o audio de uma paragem de streaming. 100 ms e o mesmo teto que o
+# motor ja aplica ao seu delta.
+max_frame_ms = 100
+
+# CONTORNA UM BUG DO SDK, nao e afinacao. O trabalhador de vsync do
+# graphics_system.cpp faz `while (current_time - last_frame_time >= interval)`
+# com tudo em uint64: se o relogio do convidado andar UM tick para tras, a
+# subtracao passa por baixo de zero, da ~1,8e19, e o ciclo nunca mais sai --
+# milhoes de interrupcoes de vblank por segundo, cada uma a pegar no lock
+# global. O jogo cai para menos de 10 FPS ao fim de 7 a 30 minutos e nao
+# recupera. Com clock_no_scaling o relogio passa a ser funcao direta do QPC,
+# sem re-basing, e nao anda para tras.
+# (Diagnostico do LARecomp, TECHNICAL_NOTES.md seccao 4.)
+# A cada quadro o emulador reenviava para a placa toda a memoria que o jogo
+# tocou, mesmo a que nao mudou. Medido na cena fixa: ligado 571 MB/s e 26,0 FPS;
+# desligado 209 MB/s e 29,6 FPS, com o pior quadro a cair de 134 para 80 ms.
+# O SDK avisa que pode quebrar coerencia de memoria -- se aparecer textura
+# errada nalguma parte do jogo, volta a por true.
+clear_memory_page_state = false
+
+clock_no_scaling = true
+
+fullscreen = false
+window_width = 1280
+window_height = 720
+
+# Desligado de proposito. Com vsync ligado os tempos de frame ficam presos a
+# uma grelha de 15,625 ms (1/64 s) do temporizador do Windows: um frame que
+# passe o quantum por 1 ms espera outros 15,6 ms inteiros. Medido pelo LARecomp:
+# vsync off + timeBeginPeriod(1) tira 95% dos frames da grelha e sobe o debito
+# ~30%. O timeBeginPeriod(1) esta no MclaApp::OnPostSetup.
+vsync = false
+
+# ---------------------------------------------------------------------------
+# OPCOES GRAFICAS E DE MUNDO (todas no menu F1, todas valem na hora)
+# ---------------------------------------------------------------------------
+# Sao hooks a meio de funcao, nao patches ao xex: mudam sem reconstruir nada.
+
+# Desfoque de movimento (o rasto ao acelerar).
+motion_blur = true
+
+# MSAA do jogo (2 amostras). Desligado deu +14% de FPS numa medicao, mas o
+# ruido do banco e de +-4 FPS, por isso trata isso como indicativo.
+msaa = true
+
+# Sombras projetadas por arvores e arbustos.
+foliage_shadows = true
+
+# --- MUNDO ------------------------------------------------------------------
+# Opcoes de linha de comando do PROPRIO jogo. Escrevem-se no momento em que o
+# jogo as regista (hook MclaDevOptionRegistered), que e o unico ponto antes de
+# a cidade as ler -- por isso estas so valem no ARRANQUE, nao na hora.
+#
+# Aviso, custou a descobrir: das 540 opcoes registadas, so 330 sao lidas em
+# algum sitio. A `notraffic` e a `nopeds` estao entre as mortas -- escreviam-se,
+# reliam-se com o valor certo, e nao mudavam nada no ecra. As que estao aqui
+# foram todas confirmadas com `tools/dev_options.py --vivas`.
+traffic = true              # noautomatictraffic + notriggeredtraffic
+traffic_clearing = true     # notrafficclearing
+pedestrians = true          # nohangoutpeds
+car_drivers = true          # nocardrivers
+trees = true                # notrees
+props = true                # noprops
+road_density = -1           # globalroaddensity; -1 deixa cada zona decidir
+draw_distance = 0           # drawdistance; 0 mantem os 12500 de fabrica
+
+# --- EFEITOS ----------------------------------------------------------------
+# Estas o jogo rele a cada frame, por isso valem na hora.
+fs_blur = true              # nofsblur: o borrao das transicoes e do menu
+particles = true            # noparticles
+all_shadows = true          # noshadows
+race_shadows = true         # noraceshadows
+fast_vehicle_shadows = false  # fastVehShadows
+dof_blur = true             # desfoque de profundidade (hook, nao ha opcao)
+
+# Salta o ciclo de dcbf/dcbst do jogo (sub_821D5510). No x86_64 as caches sao
+# coerentes; a barreira de memoria e mantida. Com o carro parado nao se mediu
+# ganho -- a funcao dispara com streaming, a conduzir.
+skip_cache_flush = true
+
+# Escreve uma linha por segundo no log com os frames desse segundo. Serve para
+# o tools/bench.py; deixa desligado no dia a dia.
+log_fps = false
+
+# ---------------------------------------------------------------------------
+# ALINHADO COM O QUE O XENIA CANARY USA NESTA MAQUINA
+# ---------------------------------------------------------------------------
+# O Xenia corre este jogo no MESMO backend e no MESMO caminho de render target
+# (D3D12, RTV/DSV) que nos -- ve o titulo da janela dele. A diferenca estava nas
+# sincronizacoes caras, que ele traz desligadas e nos tinhamos ligadas:
+#
+#   readback_resolve    Xenia: none    nos: fast  (corrigido, valia 60% do FPS)
+#   readback_memexport  Xenia: false   nos: true  (corrigido aqui em baixo)
+#
+# O readback_memexport le na CPU o que os shaders exportam para memoria, e a
+# propria descricao do Xenia diz que "causa sincronizacao a meio do frame, com
+# impacto enorme no desempenho". Poucos jogos precisam dele.
+readback_memexport = false
+
+# ---------------------------------------------------------------------------
+# TECLADO -- so para navegar os menus e confirmar que se chega ao jogo
+# ---------------------------------------------------------------------------
+# O SDK ja traz um driver de teclado/rato que emula um comando 360; isto so o
+# liga. O jogo nunca sabe que ha teclado -- ve so um gamepad.
+# F9 desliga isto e devolve o cursor (o driver captura o rato como stick).
+mnk_mode = true
+mnk_user_index = 0
+
+# Um jogo de corrida quer os gatilhos, e o driver mnk poe-nos em teclas.
+# Os valores de fabrica ja servem para andar: setas + A/B/X/Y.
+keybind_start = "Return"
+keybind_back = "Tab"

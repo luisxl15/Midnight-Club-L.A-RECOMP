@@ -1,0 +1,55 @@
+# --- material do jogo: NUNCA publicar ---------------------------------------
+#
+# Nada aqui pode ir para um repositorio publico. Nao e uma questao de tamanho,
+# e de conteudo: sao dados e codigo do jogo original.
+#
+# `generated/` merece nota especial: e C++ traduzido a maquina a partir do
+# default.xex. Continua a ser o codigo do jogo, so que noutra forma. Quem
+# quiser compilar gera-o a partir do SEU proprio disco, com 1-CODEGEN.bat.
+*.iso
+game/
+extracted/
+mclarecomp/generated/
+mclarecomp/out/
+
+# --- resultados de compilacao -----------------------------------------------
+out/
+build/
+dist/
+*.exe
+*.dll
+*.pdb
+*.obj
+*.lib
+
+# --- ambiente de trabalho e medicoes ----------------------------------------
+# Registos de build, capturas de comparacao e amostras de perfilagem. Uteis
+# enquanto se trabalha, ruido para quem chega.
+*.log
+amostras.json
+mclarecomp/*.png
+mclarecomp/ensaios/
+mclarecomp/flicker/
+mclarecomp/piscar/
+backup-*/
+
+# --- projetos de referencia -------------------------------------------------
+# Sao repositorios de OUTRAS pessoas, guardados aqui so para consulta. Nao sao
+# meus para publicar, e embebe-los partiria os clones deste.
+referencia/
+
+# --- python -----------------------------------------------------------------
+__pycache__/
+*.pyc
+
+# --- node -------------------------------------------------------------------
+node_modules/
+package-lock.json
+
+# --- sistema ----------------------------------------------------------------
+Thumbs.db
+desktop.ini
+.DS_Store
+.vs/
+.vscode/
+CMakeUserPresets.json
