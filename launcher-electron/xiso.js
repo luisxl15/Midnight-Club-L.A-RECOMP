@@ -24,6 +24,12 @@ const NOMES_BASE = ['XGD2', 'XGD1', 'XGD3', 'XGD2b'];
 const XEX_TAMANHO = 9252864;
 const XEX_HASH = '2ac1e4f500e06f4267c9180a36aa1056e0303f29';
 
+// O disco certo tem 15 ficheiros e 6,12 GB extraidos. Guarda-se um minimo com
+// folga: serve para apanhar uma extracao interrompida a meio, em que o
+// default.xex ja la esta e bate certo mas falta metade do jogo.
+const FICHEIROS_MINIMOS = 12;
+const BYTES_MINIMOS = 6.0 * 1024 * 1024 * 1024;
+
 function lerExato(fd, buffer, posicao) {
   let lidos = 0;
   while (lidos < buffer.length) {
@@ -218,4 +224,74 @@ function extrair(caminhoIso, pastaSaida, aoProgresso, deveCancelar) {
   }
 }
 
-module.exports = { inspecionar, extrair, XEX_TAMANHO, XEX_HASH };
+// Confere o jogo JA EXTRAIDO, lendo o default.xex do disco.
+//
+// Porque nao um ficheiro-marcador com "ja verifiquei": um marcador e um
+// ficheiro de texto que qualquer pessoa edita. Conferir os bytes reais custa
+// alguns milissegundos e nao se contorna sem ter mesmo o ficheiro certo.
+function verificarJogoExtraido(pastaJogo) {
+  const alvo = path.join(pastaJogo, 'default.xex');
+  let st;
+  try {
+    st = fs.statSync(alvo);
+  } catch {
+    return { ok: false, motivo: 'O jogo ainda não foi extraído.' };
+  }
+  if (st.size !== XEX_TAMANHO) {
+    return {
+      ok: false,
+      motivo: `O default.xex tem ${st.size} bytes e devia ter ${XEX_TAMANHO}. ` +
+              'Provavelmente veio de uma versão diferente do disco.',
+    };
+  }
+  const fd = fs.openSync(alvo, 'r');
+  try {
+    const cabeca = Buffer.alloc(Math.min(st.size, 1048576));
+    lerExato(fd, cabeca, 0);
+    const hash = crypto.createHash('sha1').update(cabeca).digest('hex');
+    if (hash !== XEX_HASH) {
+      return {
+        ok: false,
+        motivo: 'O default.xex não é a versão com que o jogo foi recompilado.',
+      };
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  // O xex esta certo, mas isso nao diz que o resto veio todo. Uma extracao
+  // interrompida deixa o default.xex (e dos primeiros) e falta o resto.
+  let ficheiros = 0;
+  let bytes = 0;
+  const andar = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) {
+        andar(f);
+      } else {
+        ficheiros++;
+        try {
+          bytes += fs.statSync(f).size;
+        } catch {
+          /* ficheiro sumiu no meio da contagem; nao e fatal */
+        }
+      }
+    }
+  };
+  try {
+    andar(pastaJogo);
+  } catch {
+    return { ok: false, motivo: 'Não consegui ler a pasta do jogo.' };
+  }
+  if (ficheiros < FICHEIROS_MINIMOS || bytes < BYTES_MINIMOS) {
+    const gb = (bytes / 1073741824).toFixed(1);
+    return {
+      ok: false,
+      motivo: `A extração ficou incompleta: ${ficheiros} ficheiros e ${gb} GB, ` +
+              'quando deviam ser 15 e cerca de 6,1 GB. Ponha o ISO outra vez.',
+    };
+  }
+
+  return { ok: true };
+}
+
+module.exports = { inspecionar, extrair, verificarJogoExtraido, XEX_TAMANHO, XEX_HASH };

@@ -13,7 +13,15 @@ const path = require('path');
 
 const xiso = require('./xiso.js');
 
-const RAIZ = path.resolve(__dirname, '..');
+// Onde fica a raiz da instalacao.
+//
+// Em desenvolvimento a app corre de launcher-electron/, e a raiz e a pasta
+// acima. Empacotada, a app vive dentro de resources/app/ e __dirname aponta
+// para la dentro -- a raiz passa a ser a pasta do executavel do launcher.
+// `process.defaultApp` e verdadeiro so quando o electron recebe um caminho de
+// app na linha de comando, ou seja, em desenvolvimento.
+const EMPACOTADO = !process.defaultApp;
+const RAIZ = EMPACOTADO ? path.dirname(process.execPath) : path.resolve(__dirname, '..');
 const PASTA_JOGO = path.join(RAIZ, 'game');
 
 // O executavel pode estar no pacote distribuido ou na arvore de
@@ -33,16 +41,19 @@ function acharExe() {
   return null;
 }
 
-// O jogo esta pronto se a pasta tiver o default.xex extraido.
-function jogoInstalado() {
+// O jogo so conta como pronto se os bytes do default.xex baterem certo. Nao
+// basta o ficheiro existir: o codigo foi traduzido a partir de UMA versao do
+// disco, e com outra os dados nao batem com o codigo.
+//
+// A verificacao e feita sobre o ficheiro real, e nao sobre um marcador de "ja
+// verifiquei" -- um marcador e um ficheiro de texto que qualquer pessoa edita.
+function jogoVerificado() {
   // Para se poder ver e testar o ecra de primeira utilizacao sem mexer nos
   // 6,5 GB ja extraidos.
-  if (process.env.MCLA_SIMULAR_SEM_JOGO === '1') return false;
-  try {
-    return fs.readdirSync(PASTA_JOGO).some((n) => n.toLowerCase() === 'default.xex');
-  } catch {
-    return false;
+  if (process.env.MCLA_SIMULAR_SEM_JOGO === '1') {
+    return { ok: false, motivo: 'O jogo ainda não foi extraído.' };
   }
+  return xiso.verificarJogoExtraido(PASTA_JOGO);
 }
 
 function espacoLivre() {
@@ -54,9 +65,11 @@ function espacoLivre() {
 }
 
 function estado() {
+  const v = jogoVerificado();
   return {
     exe: acharExe(),
-    instalado: jogoInstalado(),
+    instalado: v.ok,
+    motivo: v.motivo || '',
     pastaJogo: PASTA_JOGO,
     escuro: nativeTheme.shouldUseDarkColors,
   };
@@ -108,6 +121,19 @@ function criarJanela() {
   // `--captura <ficheiro.png>` desenha, grava e sai. Serve para se poder VER o
   // resultado em vez de o supor, sem depender de apanhar a janela certa numa
   // captura de ecra.
+  if (process.argv.includes('--diagnostico')) {
+    // Empacotado, __dirname aponta para dentro de resources/app. Se a raiz for
+    // resolvida mal, o launcher nao acha o jogo nem a pasta game -- e isso so
+    // se ve depois de empacotar.
+    console.log('DIAG-CAMINHOS ' + JSON.stringify({
+      empacotado: EMPACOTADO,
+      raiz: RAIZ,
+      pastaJogo: PASTA_JOGO,
+      exeEncontrado: acharExe(),
+      verificacao: jogoVerificado(),
+    }, null, 2));
+  }
+
   if (process.argv.includes('--diagnostico')) {
     janela.webContents.once('did-finish-load', async () => {
       const r = await janela.webContents.executeJavaScript(`(() => {
@@ -197,6 +223,24 @@ ipcMain.handle('espaco', (_e, precisa) => {
 
 ipcMain.handle('extrair', (_e, caminho) => {
   if (extracao) return { ok: false, erro: 'Já há uma extração a decorrer.' };
+
+  // O gate. Ver jogoVerificado(): esta e a versao do disco de que este
+  // executavel foi traduzido, e nenhuma outra serve. Recusa-se aqui, antes de
+  // gastar minutos a extrair 6,5 GB que nao vao servir.
+  const info = xiso.inspecionar(caminho);
+  if (!info.valido) {
+    return Promise.resolve({ ok: false, erro: info.erro });
+  }
+  if (!info.mesmaVersao) {
+    return Promise.resolve({
+      ok: false,
+      erro: [
+        'Este ISO não é a versão de que o jogo foi recompilado, por isso não vai funcionar.',
+        `Esperado: default.xex com ${xiso.XEX_TAMANHO} bytes, SHA-1 ${xiso.XEX_HASH.slice(0, 16)}…`,
+        `Neste ISO: ${info.tamanhoXex} bytes, SHA-1 ${info.hashXex.slice(0, 16)}…`,
+      ].join('\n'),
+    });
+  }
   return new Promise((resolve) => {
     // Num processo separado: a extracao de 6,5 GB e sincrona e bloquearia a
     // interface se corresse aqui.
@@ -234,6 +278,12 @@ ipcMain.handle('cancelar', () => {
 });
 
 ipcMain.handle('jogar', () => {
+  // Confere outra vez a cada arranque, e nao so quando se extrai: entre uma
+  // coisa e outra a pasta pode ter sido trocada.
+  const v = jogoVerificado();
+  if (!v.ok) {
+    return { ok: false, erro: v.motivo };
+  }
   const exe = acharExe();
   if (!exe) return { ok: false, erro: 'Não encontrei o Midnight Club L.A RECOMP.exe.' };
   const { spawn } = require('child_process');

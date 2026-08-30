@@ -60,9 +60,15 @@ async function atualizar() {
     el.pontoExe.className = `ponto ${e.exe ? 'ok' : 'mau'}`;
   }
 
+  // Quando o jogo nao passa na verificacao, o motivo e o que interessa dizer.
+  if (!e.instalado && e.motivo && e.motivo !== 'O jogo ainda não foi extraído.') {
+    el.textoAviso.textContent = e.motivo;
+    mostrar(el.painelAviso, true);
+  }
+
   el.nota.textContent = e.exe
     ? ''
-    : 'O Midnight Club L.A RECOMP.exe não está em bin\\Midnight Club L.A RECOMP.exe nem na árvore de compilação.';
+    : 'Não encontrei o executável do jogo ao lado do launcher.';
 }
 
 async function tratarIso(caminho) {
@@ -83,11 +89,16 @@ async function tratarIso(caminho) {
   }
 
   if (!info.mesmaVersao) {
-    // Não bloqueia: avisa e deixa seguir. O código foi traduzido de uma versão
-    // específica do disco, e com outra os dados não batem com o código.
+    // Recusa, e nao apenas avisa: o codigo foi traduzido a partir de UMA versao
+    // do disco. Com outra os dados nao batem com o codigo e o jogo nao arranca,
+    // por isso nao ha nada a ganhar em extrair 6,5 GB primeiro.
+    aExtrair = false;
+    await atualizar();
     el.textoAviso.textContent =
-      'Este ISO não é a mesma versão com que o jogo foi recompilado — pode travar ou nem abrir.';
+      'Este ISO não é a versão de que o jogo foi recompilado, por isso não vai ' +
+      'funcionar. Precisa do disco na mesma versão.';
     mostrar(el.painelAviso, true);
+    return;
   }
 
   const esp = await window.mcla.espaco(info.bytesTotais);

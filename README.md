@@ -69,6 +69,24 @@ leva consigo o jogo e a configuração, e o executável fica sem estado.
 valida-o, extrai-o para `game/` com progresso e lança o jogo. Quem só quer
 jogar não precisa de compilar nada.
 
+`python mclarecomp/tools/empacotar.py` monta em `dist/` um pacote autocontido
+(~331 MB) com o launcher, o jogo compilado e as DLLs do Visual C++. Quem baixa
+descompacta, abre e põe o seu ISO.
+
+### O disco é verificado, não apenas pedido
+
+O launcher recusa-se a trabalhar com um disco que não seja a versão de que este
+executável foi traduzido:
+
+- **ao aceitar o ISO** — confere o `default.xex` dentro da imagem antes de
+  extrair, para não gastar minutos em 6,5 GB que não vão servir;
+- **em cada arranque** — reconfere os bytes do `default.xex` já extraído, e não
+  um ficheiro-marcador do género "já verifiquei", que qualquer pessoa editaria;
+- **contra extrações a meio** — se a pasta tiver menos de 12 ficheiros ou menos
+  de 6 GB, o jogo conta como não instalado.
+
+Sem esses três, o botão de jogar não aparece.
+
 ## Desempenho — o que já foi medido
 
 Um quadro típico reparte-se assim:
