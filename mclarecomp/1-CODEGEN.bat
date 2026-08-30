@@ -10,13 +10,17 @@ REM  Na ronda que ficou boa levou 13 segundos e emitiu 30.009 funcoes em 64
 REM  ficheiros. Se demorar muito mais, algo mudou nos hints.
 REM ===========================================================================
 
-set REXGLUE=C:\Users\Luis\Desktop\PES 2017 RECOMP\rexglue-sdk-090\out\win-amd64\Release\rexglue.exe
+REM  O SDK vem com o projeto, em rexglue-sdk\. Quem o tiver noutro sitio
+REM  poe o caminho em REXSDK_DIR antes de correr isto.
+if defined REXSDK_DIR (set REXSDK=%REXSDK_DIR%) else (set REXSDK=%~dp0rexglue-sdk)
+if not exist "%REXSDK%\include\rex" set REXSDK=%~dp0..\rexglue-sdk
+set REXGLUE=%REXSDK%\out\win-amd64\Release\rexglue.exe
 cd /d "%~dp0"
 
 if not exist "%REXGLUE%" (
   echo [ERRO] rexglue.exe nao encontrado:
   echo        %REXGLUE%
-  echo        Constroi a ferramenta com "PES 2017 RECOMP\rexglue-sdk-090\build-tool.bat"
+  echo        Constroi a ferramenta com "rexglue-sdk\build-tool.bat"
   pause & exit /b 1
 )
 

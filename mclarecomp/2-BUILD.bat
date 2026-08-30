@@ -25,8 +25,15 @@ set VSWHERE_DIR=C:\Program Files (x86)\Microsoft Visual Studio\Installer
 set VCVARS=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat
 set CMAKE_BIN=C:\Program Files\CMake\bin
 set LLVM_BIN=C:\Program Files\LLVM\bin
-set NINJA_BIN=C:\Users\Luis\AppData\Local\Microsoft\WinGet\Links
-set REXSDK=C:/Users/Luis/Desktop/PES 2017 RECOMP/rexglue-sdk-090
+REM  O ninja vem do PATH. Se estiver noutro sitio, poe NINJA_BIN antes.
+if not defined NINJA_BIN for %%N in (ninja.exe) do set NINJA_BIN=%%~dp$PATH:N
+REM  O SDK vem com o projeto, em rexglue-sdk\. Quem o tiver noutro sitio
+
+REM  poe o caminho em REXSDK_DIR antes de correr isto.
+
+if defined REXSDK_DIR (set REXSDK=%REXSDK_DIR%) else (set REXSDK=%~dp0rexglue-sdk)
+
+if not exist "%REXSDK%\include\rex" set REXSDK=%~dp0..\rexglue-sdk
 set BDIR=out/build/win-amd64
 set JOBS=%1
 if "%JOBS%"=="" set JOBS=4
@@ -50,12 +57,16 @@ echo  inicio : %TIME%
 echo ===========================================================
 echo.
 echo [1/2] configure...
+REM  O FidelityFX (FSR) e opcional: sem ele o build passa, so fica sem FSR.
+REM  Poe FIDELITYFX_DIR a apontar para o SDK se o tiveres.
+set OPCAO_FFX=
+if defined FIDELITYFX_DIR set OPCAO_FFX=-DREXGLUE_FIDELITYFX_SOURCE_DIR="%FIDELITYFX_DIR%"
 cmake -S . -B %BDIR% -G Ninja ^
   -DCMAKE_BUILD_TYPE=Release ^
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ ^
   -DREXSDK_DIR="%REXSDK%" ^
 
-  -DREXGLUE_FIDELITYFX_SOURCE_DIR="C:/Users/Luis/Desktop/projeto_CLAUDE/FidelityFX-SDK" ^
+  %OPCAO_FFX% ^
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ^
   -DCMAKE_C_FLAGS="-msse4.1" -DCMAKE_CXX_FLAGS="-msse4.1" ^
   -DCMAKE_EXE_LINKER_FLAGS="-Wl,/MAP:mcla.map" > build.log 2>&1

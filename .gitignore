@@ -33,10 +33,24 @@ mclarecomp/flicker/
 mclarecomp/piscar/
 backup-*/
 
+# --- launchers --------------------------------------------------------------
+# Ficam de fora do repositorio a pedido: o launcher e distribuido pronto, nos
+# Releases, e nao como codigo para compilar.
+launcher/
+launcher-electron/
+
 # --- projetos de referencia -------------------------------------------------
 # Sao repositorios de OUTRAS pessoas, guardados aqui so para consulta. Nao sao
 # meus para publicar, e embebe-los partiria os clones deste.
 referencia/
+
+# --- o SDK que vai junto ----------------------------------------------------
+# O rexglue vendorizado traz o binutils PowerPC em binario, e sem ele nao ha
+# codegen -- por isso escapa a regra geral de nao versionar executaveis.
+!rexglue-sdk/tools/binutils/**
+# O que ele produz ao compilar, esse nao vai.
+rexglue-sdk/out/
+rexglue-sdk/build/
 
 # --- python -----------------------------------------------------------------
 __pycache__/
