@@ -107,6 +107,10 @@ function criarJanela() {
         : '#ececed'
       : '#00000000',
     roundedCorners: true,
+    // O icone da janela e da barra de tarefas. Empacotado, o Windows tambem o
+    // tira do executavel; em desenvolvimento o executavel e o do Electron, e
+    // sem isto a janela apareceria com o icone dele.
+    icon: path.join(__dirname, 'renderer', 'icone.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

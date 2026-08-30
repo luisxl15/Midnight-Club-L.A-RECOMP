@@ -29,6 +29,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -129,6 +130,20 @@ def main():
     # O executavel do Electron passa a ter o nome do jogo. E assim que se
     # empacota a mao: o Electron procura a app em resources/app/.
     os.replace(os.path.join(a.saida, "electron.exe"), os.path.join(a.saida, NOME + ".exe"))
+    # O executavel copiado ainda tem por dentro o icone e o nome do Electron.
+    # Renomear o ficheiro nao muda isso -- e o Gestor de Tarefas mostra o
+    # FileDescription, nao o nome do ficheiro.
+    marcar = os.path.join(AQUI, "marcar_exe.py")
+    icone = os.path.join(MCLARECOMP, "recursos", "midnight.ico")
+    r = subprocess.run(
+        [sys.executable, marcar, os.path.join(a.saida, NOME + ".exe"),
+         "--icone", icone, "--nome", NOME, "--autor", "LuisXL15"],
+        capture_output=True, text=True,
+    )
+    print(r.stdout.rstrip() or r.stderr.rstrip())
+    if r.returncode != 0:
+        print("  [AVISO] o executavel ficou com a identidade do Electron")
+
     # O default_app.asar so serve para o ecra de boas-vindas do Electron.
     padrao = os.path.join(a.saida, "resources", "default_app.asar")
     if os.path.exists(padrao):
