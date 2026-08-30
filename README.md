@@ -101,11 +101,68 @@ várias fases sem nenhum ponto quente. Os picos de frametime durante os
 carregamentos são de textura: num quadro de 634 ms, `RequestTextures` sozinho
 levou 343 ms.
 
-Quatro hipóteses de otimização rápida foram testadas e **todas falharam**:
-saltar estado repetido (acerta 2,8% dos desenhos), estreitar a invalidação de
-memória (o upload cai 8×, o FPS cai de 30 para 20), desligar a cache de índices
-convertidos, e o modo rápido de readback. Os valores de origem do emulador
-estão bem escolhidos.
+Onde vão os ~4 µs de cada desenho, em µs:
+
+```
+vfetch 0,52   prim 0,50   texturas 0,35   bindings 0,32   rtcache 0,22
+pipeline 0,12   inicio 0,06   sysconst 0,06   submissao 0,05   fixedfn 0,03
+```
+
+### Como reproduzir estas medições
+
+**F2** abre o monitor. Para números em ficheiro:
+
+```bat
+3-JOGAR.bat --perf_log=true --estado_nativo_log=true --fps_limit=0
+```
+
+Escreve no log, uma vez por segundo, a repartição do quadro e o custo de cada
+fase; e para cada quadro acima de 45 ms, o que esse quadro fez. `tools/bench.py`
+carrega um save de referência e mede sempre a mesma cena — medir na sequência
+de atração dá números que não querem dizer nada.
+
+### Quatro hipóteses testadas, e todas falharam
+
+Não repita estas sem uma ideia nova:
+
+| hipótese | resultado |
+|---|---|
+| Saltar estado que não mudou | acerta **2,8%** — o jogo reescreve constantes de fetch em 74% dos desenhos |
+| Estreitar a invalidação de memória | upload −88%, mas **FPS 30 → 20**: as falhas de página custam mais |
+| Desligar a cache de índices convertidos | pior, e com piores picos |
+| `readback_resolve` no modo rápido | mais FPS, mas parte o visual |
+
+**Uma armadilha que custa um dia:** ao medir se o estado mudou entre desenhos,
+exclua `VGT_DRAW_INITIATOR` (0x21FC), `VGT_INDX_OFFSET` (0x2102), `VGT_DMA_BASE`
+(0x21FA) e `VGT_DMA_SIZE` (0x21FB). São o próprio comando de desenho, escritos
+em todos os desenhos por definição — contá-los deixa qualquer caminho rápido a
+0% de acerto e parece que o jogo nunca repete estado.
+
+### O caminho nativo, e onde ficou
+
+O jogo mantém **um espelho do ficheiro de registadores do Xenos dentro do seu
+próprio contexto**. O estado gráfico completo está em memória, em claro, antes
+de virar pacote PM4 — um caminho nativo lê dali em vez de decodificar pacotes.
+
+O mapa não foi deduzido: está escrito no código recompilado, que emite estado
+sempre como `addi r6,rCTX,<offset>` + `li r5,<registador>` + `bl 0x82423548`.
+Dez funções independentes do jogo concordam:
+
+```
+reg 0x2000 <- ctx+0x2880      reg 0x2280 <- ctx+0x2964
+reg 0x2100 <- ctx+0x28CC      reg 0x2300 <- ctx+0x29B8
+reg 0x2180 <- ctx+0x2920      reg 0x2380 <- ctx+0x2A50
+reg 0x2200 <- ctx+0x2934      reg 0x4000 <- ctx+0x0780  (constantes de vértice)
+                              reg 0x4400 <- ctx+0x1780  (constantes de píxel)
+```
+
+Validado a correr: `ctx+0x28CC` deu `RB_SURFACE_INFO` igual ao que o emulador
+tinha decodificado, e a viewport leu-se com semântica correta. Implementado em
+`src/mcla_espelho_regs.*` e `src/mcla_estado_desenho.*`, a correr em modo
+sombra — lê e regista, ainda não desenha.
+
+**Falta:** a tesoura (`0x2081`/`0x2082`) cai fora das zonas mapeadas, e as
+constantes de fetch (texturas e buffers de vértices) ainda não foram mapeadas.
 
 ## Licença
 
